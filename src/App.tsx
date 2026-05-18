@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { parseGithubUrl, fetchFileTree, fetchFileContent } from './lib/github';
 
 import { ThemeProvider } from './contexts/ThemeContext';
+import { useTheme } from './contexts/ThemeContext';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import { Navbar } from './components/Navbar';
 import { HeroParticleOrb } from './components/HeroParticleOrb';
@@ -25,6 +26,8 @@ function AppContent() {
   const [outputStats, setOutputStats] = useState({ files: 0, lines: 0, size: 0 });
   const [outputText, setOutputText] = useState('');
   const [repoName, setRepoName] = useState('');
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
   const handleConvert = async () => {
     if (!url) return;
@@ -140,9 +143,9 @@ function AppContent() {
                   transition={{ delay: 0.1 }}
                   className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-semibold mb-8 tracking-wide"
                   style={{
-                    background: 'rgba(124,58,237,0.12)',
+                    background: isDark ? 'rgba(124,58,237,0.12)' : 'rgba(124,58,237,0.08)',
                     border: '1px solid rgba(124,58,237,0.25)',
-                    color: '#a78bfa',
+                    color: '#7c3aed',
                   }}
                 >
                   <motion.span animate={{ rotate: 360 }} transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}>
@@ -165,7 +168,7 @@ function AppContent() {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.65 }}
                   className="text-base md:text-lg max-w-lg mb-10 leading-relaxed"
-                  style={{ color: 'rgba(240,240,245,0.5)' }}
+                  style={{ color: isDark ? 'rgba(240,240,245,0.5)' : 'rgba(0,0,0,0.55)' }}
                 >
                   Convert any GitHub repository into an AI-ready TXT file — instantly. Public &amp; private repos, smart filtering, one-click export.
                 </motion.p>

@@ -87,8 +87,8 @@ export const ConversionInput = ({
         onFocus={e => (e.currentTarget as HTMLElement).style.boxShadow = '0 0 0 2px rgba(124,58,237,0.4)'}
         onBlur={e => (e.currentTarget as HTMLElement).style.boxShadow = isDark ? '0 0 0 0 rgba(124,58,237,0)' : '0 2px 16px rgba(0,0,0,0.06)'}
       >
-        <div className="pl-2">
-          <GithubIcon className="w-5 h-5 text-white/30" />
+        <div className="pl-2" style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.35)' }}>
+          <GithubIcon className="w-5 h-5" />
         </div>
         <input
           type="text"
@@ -131,16 +131,16 @@ export const ConversionInput = ({
           whileTap={{ scale: 0.96 }}
           className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
           style={{
-            background: isPrivate ? 'rgba(124,58,237,0.15)' : 'rgba(255,255,255,0.04)',
-            border: isPrivate ? '1px solid rgba(124,58,237,0.3)' : '1px solid rgba(255,255,255,0.07)',
-            color: isPrivate ? '#a78bfa' : 'rgba(240,240,245,0.45)',
+            background: isPrivate ? 'rgba(124,58,237,0.15)' : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'),
+            border: isPrivate ? '1px solid rgba(124,58,237,0.3)' : (isDark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(0,0,0,0.08)'),
+            color: isPrivate ? '#7c3aed' : (isDark ? 'rgba(240,240,245,0.45)' : 'rgba(0,0,0,0.5)'),
           }}
         >
           {isPrivate ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
           Private Repository
         </motion.button>
 
-        <div className="flex items-center gap-1.5 text-xs" style={{ color: 'rgba(240,240,245,0.3)' }}>
+        <div className="flex items-center gap-1.5 text-xs" style={{ color: isDark ? 'rgba(240,240,245,0.3)' : 'rgba(0,0,0,0.4)' }}>
           <Shield className="w-3 h-3" />
           Secure &amp; Private
         </div>
@@ -156,14 +156,14 @@ export const ConversionInput = ({
             className="space-y-2 pt-1"
           >
             <div className="flex items-center justify-between text-xs">
-              <span className="truncate max-w-[80%]" style={{ color: 'rgba(240,240,245,0.5)' }}>
+              <span className="truncate max-w-[80%]" style={{ color: isDark ? 'rgba(240,240,245,0.5)' : 'rgba(0,0,0,0.5)' }}>
                 {progressMsg}
               </span>
-              <span className="font-semibold" style={{ color: '#a78bfa' }}>
+              <span className="font-semibold" style={{ color: '#7c3aed' }}>
                 {progressPercent}%
               </span>
             </div>
-            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: 'rgba(255,255,255,0.06)' }}>
+            <div className="h-1.5 rounded-full overflow-hidden" style={{ background: isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.08)' }}>
               <motion.div
                 className="h-full rounded-full"
                 style={{ background: 'linear-gradient(90deg, #7c3aed, #2563eb)' }}

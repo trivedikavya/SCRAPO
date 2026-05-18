@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { motion } from 'framer-motion';
+import { useTheme } from '../contexts/ThemeContext';
 
 const features = [
   {
@@ -60,6 +61,8 @@ interface SpotlightCardProps {
 }
 
 const SpotlightCard = ({ title, desc, icon, gradient, glow, index }: SpotlightCardProps) => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
   const cardRef = useRef<HTMLDivElement>(null);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -82,19 +85,19 @@ const SpotlightCard = ({ title, desc, icon, gradient, glow, index }: SpotlightCa
       onMouseMove={handleMouseMove}
       className="spotlight-card rounded-2xl p-6 group cursor-default h-full"
       style={{
-        background: 'rgba(255,255,255,0.04)',
-        border: '1px solid rgba(255,255,255,0.08)',
+        background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.75)',
+        border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
         backdropFilter: 'blur(12px)',
-        boxShadow: `0 0 0 0 ${glow}`,
-        transition: 'box-shadow 0.3s',
+        boxShadow: isDark ? `0 0 0 0 ${glow}` : '0 2px 16px rgba(0,0,0,0.06)',
+        transition: 'box-shadow 0.3s, border-color 0.3s',
       }}
       onMouseEnter={e => {
         (e.currentTarget as HTMLElement).style.boxShadow = `0 8px 40px ${glow}`;
-        (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.15)';
+        (e.currentTarget as HTMLElement).style.borderColor = isDark ? 'rgba(255,255,255,0.15)' : 'rgba(124,58,237,0.25)';
       }}
       onMouseLeave={e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = `0 0 0 0 ${glow}`;
-        (e.currentTarget as HTMLElement).style.borderColor = 'rgba(255,255,255,0.08)';
+        (e.currentTarget as HTMLElement).style.boxShadow = isDark ? `0 0 0 0 ${glow}` : '0 2px 16px rgba(0,0,0,0.06)';
+        (e.currentTarget as HTMLElement).style.borderColor = isDark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.08)';
       }}
     >
       <div className="relative z-10 space-y-4">
@@ -114,38 +117,62 @@ const SpotlightCard = ({ title, desc, icon, gradient, glow, index }: SpotlightCa
             animate={{ opacity: [1, 0.4, 1] }}
             transition={{ duration: 2, repeat: Infinity }}
           />
-          <span className="text-xs text-white/30 font-medium">Active</span>
+          <span className="text-xs font-medium" style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.35)' }}>
+            Active
+          </span>
         </div>
 
-        <h3 className="text-lg font-bold text-white"
-          style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
+        <h3
+          className="text-lg font-bold"
+          style={{
+            fontFamily: "'Space Grotesk', sans-serif",
+            color: isDark ? '#f0f0f5' : '#0a0814',
+          }}
+        >
           {title}
         </h3>
-        <p className="text-sm text-white/50 leading-relaxed">{desc}</p>
+        <p
+          className="text-sm leading-relaxed"
+          style={{ color: isDark ? 'rgba(255,255,255,0.5)' : 'rgba(0,0,0,0.6)' }}
+        >
+          {desc}
+        </p>
       </div>
     </motion.div>
   );
 };
 
-export const SpotlightFeatureGrid = () => (
-  <section className="py-20 px-6 max-w-5xl mx-auto">
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      className="text-center mb-12"
-    >
-      <h2 className="text-3xl md:text-4xl font-bold text-white mb-3"
-        style={{ fontFamily: "'Space Grotesk', sans-serif" }}>
-        Everything you need
-      </h2>
-      <p className="text-white/45 text-lg">Powerful, simple, and built for modern AI workflows.</p>
-    </motion.div>
+export const SpotlightFeatureGrid = () => {
+  const { theme } = useTheme();
+  const isDark = theme === 'dark';
 
-    <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      {features.map((f, i) => (
-        <SpotlightCard key={f.title} {...f} index={i} />
-      ))}
-    </div>
-  </section>
-);
+  return (
+    <section className="py-20 px-6 max-w-5xl mx-auto">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true }}
+        className="text-center mb-12"
+      >
+        <h2
+          className="text-3xl md:text-4xl font-bold mb-3"
+          style={{
+            fontFamily: "'Space Grotesk', sans-serif",
+            color: isDark ? '#f0f0f5' : '#0a0814',
+          }}
+        >
+          Everything you need
+        </h2>
+        <p style={{ color: isDark ? 'rgba(255,255,255,0.45)' : 'rgba(0,0,0,0.55)', fontSize: '1.125rem' }}>
+          Powerful, simple, and built for modern AI workflows.
+        </p>
+      </motion.div>
+
+      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {features.map((f, i) => (
+          <SpotlightCard key={f.title} {...f} index={i} />
+        ))}
+      </div>
+    </section>
+  );
+};

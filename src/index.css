@@ -4,7 +4,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* ─── Design Tokens ──────────────────────────────── */
+/* ─── Design Tokens — Dark (default) ────────────────── */
 :root {
   --bg: #050508;
   --surface: rgba(255,255,255,0.04);
@@ -14,6 +14,18 @@
   --accent-violet: #a855f7;
   --text-primary: #f0f0f5;
   --text-muted: rgba(240,240,245,0.45);
+}
+
+/* ─── Design Tokens — Light ──────────────────────────── */
+.light {
+  --bg: #f8f8fc;
+  --surface: rgba(255,255,255,0.85);
+  --border: rgba(0,0,0,0.08);
+  --accent-purple: #7c3aed;
+  --accent-blue: #2563eb;
+  --accent-violet: #7c3aed;
+  --text-primary: #0a0814;
+  --text-muted: rgba(0,0,0,0.55);
 }
 
 /* ─── Base ───────────────────────────────────────── */
@@ -105,6 +117,15 @@ body {
   z-index: 0;
 }
 .spotlight-card:hover::before { opacity: 1; }
+
+/* Light mode spotlight override */
+.light .spotlight-card::before {
+  background: radial-gradient(
+    600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(124, 58, 237, 0.07),
+    transparent 60%
+  );
+}
 
 /* ─── Marquee ────────────────────────────────────── */
 .marquee-track {
