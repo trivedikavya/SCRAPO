@@ -12,6 +12,8 @@ export default {
         'spin-slow': 'spin 12s linear infinite',
         'orbit': 'orbit 20s linear infinite',
         'pulse-glow': 'pulse-glow 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'pulse-slow': 'pulse-slow 4s ease-in-out infinite',
+        'grid-move': 'grid-move 20s linear infinite',
       },
       keyframes: {
         float: {
@@ -25,6 +27,14 @@ export default {
         'pulse-glow': {
           '0%, 100%': { opacity: 0.4, transform: 'scale(1)' },
           '50%': { opacity: 0.8, transform: 'scale(1.1)' },
+        },
+        'pulse-slow': {
+          '0%, 100%': { opacity: 0.3, transform: 'scale(1)' },
+          '50%': { opacity: 0.5, transform: 'scale(1.05)' },
+        },
+        'grid-move': {
+          '0%': { transform: 'translateY(0)' },
+          '100%': { transform: 'translateY(50px)' },
         }
       }
     },
