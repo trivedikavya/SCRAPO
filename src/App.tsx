@@ -158,8 +158,8 @@ function AppContent() {
                 <HeroParticleOrb />
 
                 {/* Text Repel heading */}
-                <div className="mt-6 mb-3 gradient-text">
-                  <TextRepel />
+                <div className="mt-6 mb-3">
+                  <TextRepel className="gradient-text" />
                 </div>
 
                 {/* Tagline */}

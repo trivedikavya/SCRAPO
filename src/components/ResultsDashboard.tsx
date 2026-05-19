@@ -49,8 +49,8 @@ function buildTree(paths: string[]): TreeNode[] {
 }
 
 // ── File Tree Node ─────────────────────────────────────────────────────────
-const TreeItem = ({ node, depth, selected, onSelect }: {
-  node: TreeNode; depth: number; selected: string; onSelect: (p: string) => void;
+const TreeItem = ({ node, depth, selected, onSelect, isDark }: {
+  node: TreeNode; depth: number; selected: string; onSelect: (p: string) => void; isDark: boolean;
 }) => {
   const [open, setOpen] = useState(depth < 2);
   const isSelected = selected === node.path;
@@ -64,11 +64,11 @@ const TreeItem = ({ node, depth, selected, onSelect }: {
         style={{
           paddingLeft: `${8 + depth * 14}px`,
           background: isSelected ? 'rgba(124,58,237,0.15)' : 'transparent',
-          color: isSelected ? '#a78bfa' : 'rgba(240,240,245,0.6)',
+          color: isSelected ? '#a78bfa' : isDark ? 'rgba(240,240,245,0.7)' : 'rgba(10,8,20,0.75)',
         }}
       >
         {!node.isFile && (
-          <span className="text-white/30 w-3 flex-shrink-0">
+          <span className="w-3 flex-shrink-0" style={{ color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.4)' }}>
             {open ? <ChevronDown className="w-3 h-3" /> : <ChevronRight className="w-3 h-3" />}
           </span>
         )}
@@ -79,7 +79,7 @@ const TreeItem = ({ node, depth, selected, onSelect }: {
         <span className="truncate text-xs">{node.name}</span>
       </motion.div>
       {!node.isFile && open && node.children.map(c => (
-        <TreeItem key={c.path} node={c} depth={depth + 1} selected={selected} onSelect={onSelect} />
+        <TreeItem key={c.path} node={c} depth={depth + 1} selected={selected} onSelect={onSelect} isDark={isDark} />
       ))}
     </div>
   );
@@ -205,11 +205,12 @@ export const ResultsDashboard = ({
             background: isDark ? 'rgba(5,5,8,0.5)' : 'rgba(248,248,252,0.5)',
           }}
         >
-          <p className="px-4 py-1 text-[10px] font-semibold uppercase tracking-widest text-white/25 mb-1">
+          <p className="px-4 py-1 text-[10px] font-semibold uppercase tracking-widest mb-1"
+            style={{ color: isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.35)' }}>
             Files
           </p>
           {tree.map(node => (
-            <TreeItem key={node.path} node={node} depth={0} selected={selectedFile} onSelect={setSelectedFile} />
+            <TreeItem key={node.path} node={node} depth={0} selected={selectedFile} onSelect={setSelectedFile} isDark={isDark} />
           ))}
         </div>
 
@@ -250,7 +251,7 @@ export const ResultsDashboard = ({
           { label: 'Size', value: `${(outputStats.size / 1024).toFixed(1)} KB` },
         ].map(s => (
           <div key={s.label} className="flex items-center gap-2">
-            <span className="font-semibold text-white/70">{s.value}</span>
+            <span className="font-semibold" style={{ color: isDark ? 'rgba(240,240,245,0.75)' : 'rgba(10,8,20,0.8)' }}>{s.value}</span>
             <span>{s.label}</span>
           </div>
         ))}

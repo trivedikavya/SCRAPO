@@ -1,7 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 
-// ── Props matching Componentry TextRepel API ───────────────────────────────
 interface TextRepelProps {
   text?: string;
   radius?: number;
@@ -14,7 +13,6 @@ interface TextRepelProps {
   letterClassName?: string;
 }
 
-// ── Individual repel character ─────────────────────────────────────────────
 const RepelChar = ({
   char,
   delay,
@@ -24,6 +22,7 @@ const RepelChar = ({
   stiffness,
   damping,
   mass,
+  index,
   letterClassName,
 }: {
   char: string;
@@ -34,65 +33,110 @@ const RepelChar = ({
   stiffness: number;
   damping: number;
   mass: number;
+  index: number;
   letterClassName?: string;
 }) => {
   const ref = useRef<HTMLSpanElement>(null);
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
 
-  // True spring dynamics with configurable stiffness, damping, mass
-  const x = useSpring(rawX, { stiffness, damping, mass });
-  const y = useSpring(rawY, { stiffness, damping, mass });
+  // --- Entrance: use framer-motion declarative animate only for opacity/scaleY/scaleX
+  //     Y is handled entirely by our motion values below (no conflict)
+  const repelX = useMotionValue(0);
+  const repelY = useMotionValue(0);
+  const x = useSpring(repelX, { stiffness, damping, mass });
+  const y = useSpring(repelY, { stiffness, damping, mass });
 
+  const rawScale = useMotionValue(1);
+  const scale = useSpring(rawScale, { stiffness: stiffness * 1.6, damping: damping + 4, mass: mass * 0.5 });
+
+  // ── Mouse repel + squash ─────────────────────────────────────────────────
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       if (!ref.current) return;
-      const rect = ref.current.getBoundingClientRect();
-      const cx = rect.left + rect.width / 2;
-      const cy = rect.top + rect.height / 2;
+      const r = ref.current.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
       const dx = e.clientX - cx;
       const dy = e.clientY - cy;
       const dist = Math.hypot(dx, dy);
-
       if (dist < radius && dist > 0) {
-        // Quadratic falloff for more natural feel
         const t = (radius - dist) / radius;
         const force = t * t * strength;
         const sign = mode === 'repel' ? -1 : 1;
-        rawX.set(sign * (dx / dist) * force);
-        rawY.set(sign * (dy / dist) * force);
+        repelX.set(sign * (dx / dist) * force);
+        repelY.set(sign * (dy / dist) * force);
+        rawScale.set(1 - t * 0.18);
       } else {
-        rawX.set(0);
-        rawY.set(0);
+        repelX.set(0);
+        repelY.set(0);
+        rawScale.set(1);
       }
     };
     window.addEventListener('mousemove', onMove);
     return () => window.removeEventListener('mousemove', onMove);
-  }, [rawX, rawY, radius, strength, mode]);
+  }, [repelX, repelY, rawScale, radius, strength, mode]);
+
+  // ── Idle float drift (starts after entrance delay + anim duration) ────────
+  useEffect(() => {
+    let raf: number;
+    let startTs: number | null = null;
+    const freq = 0.00055 + index * 0.00022;
+    const amp = 3.5 + Math.abs(Math.sin(index * 1.4)) * 2.5;
+    const phase = index * 0.65;
+    // Delay float until after entrance animation finishes
+    const timer = setTimeout(() => {
+      const tick = (ts: number) => {
+        if (!startTs) startTs = ts;
+        const elapsed = ts - startTs;
+        repelY.set(Math.sin(elapsed * freq * Math.PI * 2 + phase) * amp);
+        raf = requestAnimationFrame(tick);
+      };
+      raf = requestAnimationFrame(tick);
+    }, (delay + 1.0) * 1000);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
+  }, [repelY, index, delay]);
 
   return (
     <motion.span
       ref={ref}
-      style={{ x, y, display: 'inline-block' }}
-      initial={{ opacity: 0, y: 30 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay, duration: 0.6, ease: 'easeOut' }}
-      className={`cursor-default select-none ${letterClassName ?? ''}`}
+      // Entrance: only opacity + scale (no y — that's our motion values)
+      initial={{ opacity: 0, scaleY: 1.45, scaleX: 0.68 }}
+      animate={{ opacity: 1, scaleY: 1, scaleX: 1 }}
+      transition={{
+        delay,
+        duration: 0.7,
+        ease: [0.15, 1.8, 0.3, 0.95],  // overshoot for jelly bounce feel
+        opacity: { duration: 0.2, delay, ease: 'linear' },
+      }}
+      style={{
+        x,
+        y,
+        scale,
+        display: 'inline-block',
+        transformOrigin: 'center bottom',
+        background: 'linear-gradient(135deg, #7c3aed, #2563eb, #a855f7)',
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        WebkitTextFillColor: 'transparent',
+        color: 'transparent',
+      }}
+      className={`select-none ${letterClassName ?? ''}`}
     >
       {char === ' ' ? '\u00A0' : char}
     </motion.span>
   );
 };
 
-// ── TextRepel component ────────────────────────────────────────────────────
 export const TextRepel = ({
   text = 'RepoText',
   radius = 120,
-  strength = 45,
+  strength = 48,
   mode = 'repel',
-  stiffness = 180,
-  damping = 14,
-  mass = 0.4,
+  stiffness = 195,
+  damping = 12,
+  mass = 0.35,
   className,
   letterClassName,
 }: TextRepelProps) => {
@@ -102,19 +146,21 @@ export const TextRepel = ({
       style={{
         fontSize: 'clamp(3.5rem, 8vw, 7rem)',
         fontFamily: "'Space Grotesk', sans-serif",
+        cursor: 'default',
       }}
     >
       {text.split('').map((char, i) => (
         <RepelChar
           key={i}
           char={char}
-          delay={0.3 + i * 0.06}
+          delay={0.25 + i * 0.07}
           radius={radius}
           strength={strength}
           mode={mode}
           stiffness={stiffness}
           damping={damping}
           mass={mass}
+          index={i}
           letterClassName={letterClassName}
         />
       ))}
