@@ -1,73 +1,91 @@
-# React + TypeScript + Vite
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+# 🚀 Repotext
 
-Currently, two official plugins are available:
+![Repotext Banner](https://via.placeholder.com/1200x300?text=Repotext+-+GitHub+Repo+to+Text+Converter)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Repotext is a lightning-fast, browser-based tool that flattens entire GitHub repositories into a single, clean text or PDF file. It is specifically engineered to generate perfectly formatted context for Large Language Models (LLMs) and autonomous AI agents.
 
-## React Compiler
+## ✨ Why Repotext?
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+When building agentic workflows or feeding codebases to AI for analysis, passing massive folder structures is inefficient and often impossible. Repotext solves this by flattening the architecture into one readable document, instantly ready for tokenization and context ingestion.
 
-## Expanding the ESLint configuration
+* **AI-Ready Context:** Generate single-file representations of codebases perfectly formatted for Claude, ChatGPT, or custom AI agents.
+* **Smart Filtering:** Automatically excludes dependency bloat (`node_modules`, `venv`), lock files, and binary assets (images, fonts) to save token space and API limits.
+* **Zero-Clone Analysis:** Instantly read, search, and audit repositories directly from your browser without running `git clone`.
+* **Multiple Export Formats:** Download the flattened repository as a `.txt` file, a `.pdf`, or copy it directly to your clipboard.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## 🛠️ Tech Stack
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Repotext is built with a modern frontend ecosystem to ensure speed, beautiful UI, and smooth animations:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+* **Framework:** React 19 + Vite
+* **Styling:** Tailwind CSS
+* **Animations:** Framer Motion
+* **Icons:** Lucide React
+* **PDF Generation:** jsPDF
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## 🚀 Quick Start
+
+To run Repotext locally on your machine:
+
+1. **Clone the repository:**
+   ```bash
+   git clone [https://github.com/yourusername/repotext.git](https://github.com/yourusername/repotext.git)
+   cd repotext
+
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+2. **Install dependencies:**
+```bash
+npm install
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+```
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+
+3. **Start the development server:**
+```bash
+npm run dev
+
+```
+
+
+4. Open your browser and navigate to `http://localhost:5173`.
+
+## 📖 How to Use
+
+1. Paste any public GitHub repository URL into the Repotext input field.
+2. Click **Convert**.
+3. Watch the live progress as Repotext intelligently fetches and filters the codebase.
+4. Review the generated text in the Results Dashboard.
+5. Click **Copy to Clipboard**, **Download TXT**, or **Download PDF** to export your flattened codebase.
+
+## 🗺️ Roadmap / Upcoming Features
+
+* [ ] **Authentication Integration:** Allow users to input a GitHub Personal Access Token (PAT) to bypass unauthenticated rate limits (increasing requests from 60/hr to 5000/hr).
+* [ ] **Branch & Commit Selection:** Support fetching from specific branches (e.g., `development`) or specific commit hashes.
+* [ ] **Custom Exclusion Rules:** A settings UI allowing users to define exactly which file extensions to ignore (e.g., `*.md`, `*.test.js`).
+* [ ] **Syntax Highlighting:** Enhanced code reading experience in the browser dashboard.
+
+## 🤝 Contributing
+
+Contributions are always welcome! Whether it's improving the UI architecture, adding new filtering algorithms, or fixing bugs, feel free to open a Pull Request.
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📄 License
+
+Distributed under the MIT License. See `LICENSE` for more information.
+
+```
+
+### How to use this:
+1. Open your project in your code editor.
+2. Open the `README.md` file in the root directory.
+3. Replace the existing content with the block above.
+4. Make sure to replace `https://github.com/yourusername/repotext.git` with the actual URL of your repository!
+
 ```
