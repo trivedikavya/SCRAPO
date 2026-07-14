@@ -108,7 +108,7 @@ body {
   inset: 0;
   background: radial-gradient(
     600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(124, 58, 237, 0.12),
+    var(--spotlight-color, rgba(124, 58, 237, 0.12)),
     transparent 60%
   );
   opacity: 0;
@@ -117,15 +117,6 @@ body {
   z-index: 0;
 }
 .spotlight-card:hover::before { opacity: 1; }
-
-/* Light mode spotlight override */
-.light .spotlight-card::before {
-  background: radial-gradient(
-    600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
-    rgba(124, 58, 237, 0.07),
-    transparent 60%
-  );
-}
 
 /* ─── Marquee ────────────────────────────────────── */
 .marquee-track {

@@ -58,6 +58,7 @@ export function Signature({
     async function load() {
       try {
         // Dynamic import — avoids ESM default-export ambiguity at module parse time
+        // @ts-ignore
         const opentype = await import("opentype.js");
         // opentype.js v2 ESM: actual API lives on .default
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -127,7 +128,7 @@ export function Signature({
       height={height}
       viewBox={`0 0 ${width} ${height}`}
       fill="none"
-      className={cn("overflow-visible", className)}
+      className={cn("overflow-visible max-w-full h-auto", className)}
       initial="hidden"
       whileInView={inView ? "visible" : undefined}
       animate={inView ? undefined : "visible"}

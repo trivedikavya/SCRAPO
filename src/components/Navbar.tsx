@@ -74,7 +74,7 @@ export const Navbar = () => {
               color: theme === 'dark' ? '#f0f0f5' : '#0a0814',
             }}
           >
-            RepoText
+            SCRAPO
           </span>
         </motion.div>
 

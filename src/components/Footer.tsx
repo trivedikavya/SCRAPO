@@ -36,12 +36,12 @@ export const Footer = () => {
             color: isDark ? 'rgba(255,255,255,0.35)' : 'rgba(0,0,0,0.45)',
           }}
         >
-          RepoText&nbsp;&nbsp;|&nbsp;&nbsp;Built for developers, by
+          SCRAPO&nbsp;&nbsp;|&nbsp;&nbsp;Built for developers, by
         </p>
 
         {/* Animated opentype.js signature — click to replay */}
         <motion.div
-          className="group cursor-pointer relative inline-flex items-center gap-1.5"
+          className="group cursor-pointer relative inline-flex items-center max-w-full px-4"
           onClick={() => setReplayKey(k => k + 1)}
           title="Click to replay signature"
           whileHover={{ scale: 1.04 }}
@@ -68,7 +68,7 @@ export const Footer = () => {
 
           {/* Subtle replay hint */}
           <span
-            className="text-xs opacity-0 group-hover:opacity-40 transition-opacity duration-300 select-none"
+            className="absolute left-full top-1/2 -translate-y-1/2 ml-2 text-xs opacity-0 group-hover:opacity-40 transition-opacity duration-300 select-none"
             style={{ color: isDark ? '#fff' : '#333' }}
           >
             ↺

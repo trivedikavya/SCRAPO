@@ -1,72 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
   <defs>
-    <!-- Background gradient: deep dark -->
-    <linearGradient id="bgGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#0d0a1a"/>
-      <stop offset="100%" stop-color="#0c0820"/>
-    </linearGradient>
-    <!-- Accent gradient: purple → blue → violet -->
-    <linearGradient id="accentGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#a855f7"/>
-      <stop offset="50%" stop-color="#7c3aed"/>
-      <stop offset="100%" stop-color="#2563eb"/>
-    </linearGradient>
-    <!-- Glow filter -->
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
-      <feGaussianBlur stdDeviation="3.5" result="coloredBlur"/>
-      <feMerge>
-        <feMergeNode in="coloredBlur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <!-- Inner glow -->
-    <filter id="innerGlow" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="1.5" result="blur"/>
-      <feMerge>
-        <feMergeNode in="blur"/>
-        <feMergeNode in="SourceGraphic"/>
-      </feMerge>
-    </filter>
-    <!-- Border gradient -->
-    <linearGradient id="borderGrad" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.8"/>
-      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.4"/>
+    <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#a855f7" />
+      <stop offset="100%" stop-color="#7e22ce" />
     </linearGradient>
   </defs>
-
-  <!-- Background rounded square -->
-  <rect width="64" height="64" rx="14" fill="url(#bgGrad)"/>
-
-  <!-- Subtle inner highlight (glassmorphism) -->
-  <rect width="64" height="64" rx="14" fill="none" stroke="url(#borderGrad)" stroke-width="1.2"/>
-
-  <!-- Top-left glow orb -->
-  <ellipse cx="10" cy="10" rx="16" ry="16" fill="#7c3aed" fill-opacity="0.15"/>
-  <!-- Bottom-right glow orb -->
-  <ellipse cx="54" cy="54" rx="14" ry="14" fill="#2563eb" fill-opacity="0.12"/>
-
-  <!-- "R" letter — bold, modern -->
-  <g filter="url(#glow)">
-    <!-- R stem -->
-    <rect x="13" y="16" width="5.5" height="32" rx="2" fill="url(#accentGrad)"/>
-    <!-- R bowl top bar -->
-    <rect x="13" y="16" width="20" height="5" rx="2" fill="url(#accentGrad)"/>
-    <!-- R bowl bottom bar (middle) -->
-    <rect x="13" y="29" width="18" height="4.5" rx="2" fill="url(#accentGrad)"/>
-    <!-- R bowl right curve (vertical) -->
-    <rect x="29" y="16" width="4.5" height="18" rx="2" fill="url(#accentGrad)"/>
-    <!-- R leg (diagonal kick) -->
-    <path d="M 20.5 33.5 L 36 48" stroke="url(#accentGrad)" stroke-width="5.5" stroke-linecap="round"/>
-  </g>
-
-  <!-- "T" letter — right side, slightly offset for monogram feel -->
-  <g filter="url(#innerGlow)">
-    <!-- T top bar -->
-    <rect x="36" y="16" width="16" height="5" rx="2" fill="#e2d9ff" fill-opacity="0.9"/>
-    <!-- T stem -->
-    <rect x="41.5" y="21" width="5" height="22" rx="2" fill="#e2d9ff" fill-opacity="0.85"/>
-  </g>
-
-  <!-- Small decorative dot — accent spark -->
-  <circle cx="50" cy="46" r="2.5" fill="#a855f7" fill-opacity="0.9" filter="url(#glow)"/>
+  
+  <!-- Base Circle (Black) -->
+  <circle cx="60" cy="60" r="55" fill="#0a0a0a" />
+  
+  <!-- Geometric Cat Silhouette (White) -->
+  <path d="M35 30 L45 50 Q60 45 75 50 L85 30 L80 55 Q95 65 95 85 Q95 100 60 100 Q25 100 25 85 Q25 65 40 55 Z" fill="#ffffff" />
+  
+  <!-- Scraping Data Graph Overlay (Purple & Black) -->
+  <circle cx="60" cy="80" r="10" fill="url(#purpleGradient)" />
+  <circle cx="42" cy="65" r="6" fill="#0a0a0a" stroke="url(#purpleGradient)" stroke-width="2.5" />
+  <circle cx="78" cy="65" r="6" fill="#0a0a0a" stroke="url(#purpleGradient)" stroke-width="2.5" />
+  
+  <!-- Extraction Lines -->
+  <path d="M47 68 L60 80 L73 68" stroke="url(#purpleGradient)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" fill="none" />
+  <path d="M60 80 L60 52" stroke="url(#purpleGradient)" stroke-width="3" stroke-linecap="round" fill="none" />
+  
+  <!-- Top Node -->
+  <rect x="56" y="47" width="8" height="8" rx="2" fill="url(#purpleGradient)" />
 </svg>

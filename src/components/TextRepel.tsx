@@ -130,7 +130,7 @@ const RepelChar = ({
 };
 
 export const TextRepel = ({
-  text = 'RepoText',
+  text = 'SCRAPO',
   radius = 120,
   strength = 48,
   mode = 'repel',
