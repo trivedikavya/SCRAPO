@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 
-// ── GitHub-inspired logo mark ─────────────────────────────────────────────
+// ── Custom SCRAPO logo mark ─────────────────────────────────────────────
 const LogoMark = () => (
   <motion.div
     className="relative w-8 h-8"
@@ -14,23 +14,35 @@ const LogoMark = () => (
       animate={{ opacity: [0.4, 0.8, 0.4] }}
       transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
     />
-    {/* GitHub mark SVG styled as the logo */}
+    {/* Custom cat logo SVG */}
     <svg
-      viewBox="0 0 24 24"
-      fill="currentColor"
+      viewBox="0 0 120 120"
       className="relative z-10 w-8 h-8"
-      style={{ color: 'transparent' }}
     >
       <defs>
-        <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <linearGradient id="purpleGradientLogo" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#a855f7" />
-          <stop offset="100%" stopColor="#2563eb" />
+          <stop offset="100%" stopColor="#7e22ce" />
         </linearGradient>
       </defs>
-      <path
-        fill="url(#logoGrad)"
-        d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-1.29-4.035-1.965-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0 0 24 12c0-6.63-5.37-12-12-12z"
-      />
+      
+      {/* Base Circle (Black) */}
+      <circle cx="60" cy="60" r="55" fill="#0a0a0a" />
+      
+      {/* Geometric Cat Silhouette (White) */}
+      <path d="M35 30 L45 50 Q60 45 75 50 L85 30 L80 55 Q95 65 95 85 Q95 100 60 100 Q25 100 25 85 Q25 65 40 55 Z" fill="#ffffff" />
+      
+      {/* Scraping Data Graph Overlay (Purple & Black) */}
+      <circle cx="60" cy="80" r="10" fill="url(#purpleGradientLogo)" />
+      <circle cx="42" cy="65" r="6" fill="#0a0a0a" stroke="url(#purpleGradientLogo)" strokeWidth="2.5" />
+      <circle cx="78" cy="65" r="6" fill="#0a0a0a" stroke="url(#purpleGradientLogo)" strokeWidth="2.5" />
+      
+      {/* Extraction Lines */}
+      <path d="M47 68 L60 80 L73 68" stroke="url(#purpleGradientLogo)" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+      <path d="M60 80 L60 52" stroke="url(#purpleGradientLogo)" strokeWidth="3" strokeLinecap="round" fill="none" />
+      
+      {/* Top Node */}
+      <rect x="56" y="47" width="8" height="8" rx="2" fill="url(#purpleGradientLogo)" />
     </svg>
   </motion.div>
 );
