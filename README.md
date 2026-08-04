@@ -1,11 +1,11 @@
-# 🚀 Scrapo (RepoToTXT)
+# 🚀 Scrapo 
 
 [![Vite](https://img.shields.io/badge/Vite-8.0-blueviolet?style=flat-square&logo=vite)](https://vitejs.dev/)
 [![React](https://img.shields.io/badge/React-19.0-61DAFB?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind--CSS-3.4-38B2AC?style=flat-square&logo=tailwindcss)](https://tailwindcss.com/)
 
-**Scrapo** (also known as *RepoToTXT*) is a premium, developer-focused web application designed to instantly convert any GitHub repository into a single, structured, AI-ready text bundle. By preparing codebases for Large Language Models (LLMs) like Claude, GPT-4, and Gemini, it helps developers bypass token overhead while retaining maximum context.
+**Scrapo**  is a premium, developer-focused web application designed to instantly convert any GitHub repository into a single, structured, AI-ready text bundle. By preparing codebases for Large Language Models (LLMs) like Claude, GPT-4, and Gemini, it helps developers bypass token overhead while retaining maximum context.
 
 ---
 
