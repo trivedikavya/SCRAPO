@@ -209,30 +209,50 @@ export const ResultsDashboard = ({
             style={{ color: isDark ? 'rgba(255,255,255,0.25)' : 'rgba(0,0,0,0.35)' }}>
             Files
           </p>
-          {tree.map(node => (
-            <TreeItem key={node.path} node={node} depth={0} selected={selectedFile} onSelect={setSelectedFile} isDark={isDark} />
-          ))}
+          {tree.length === 0 ? (
+            <p className="px-4 py-2 text-xs" style={{ color: isDark ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.4)' }}>
+              No files to display.
+            </p>
+          ) : (
+            tree.map(node => (
+              <TreeItem key={node.path} node={node} depth={0} selected={selectedFile} onSelect={setSelectedFile} isDark={isDark} />
+            ))
+          )}
         </div>
 
         {/* Code preview */}
         <div className="flex-1 overflow-y-auto p-6">
-          {selectedFile && (
-            <div className="flex items-center gap-2 mb-4">
-              <File className="w-4 h-4 text-purple-400/60" />
-              <span className="text-sm text-purple-400/80 font-mono">{selectedFile}</span>
+          {tree.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-full text-center gap-2 px-6">
+              <File className="w-8 h-8 opacity-30" />
+              <p className="text-sm font-medium" style={{ color: isDark ? 'rgba(240,240,245,0.6)' : 'rgba(0,0,0,0.55)' }}>
+                No matching files found
+              </p>
+              <p className="text-xs max-w-sm" style={{ color: isDark ? 'rgba(240,240,245,0.35)' : 'rgba(0,0,0,0.4)' }}>
+                Every file in this repository was excluded by the smart filtering rules (binaries, lockfiles, build output, etc.), so there's nothing to preview or download.
+              </p>
             </div>
+          ) : (
+            <>
+              {selectedFile && (
+                <div className="flex items-center gap-2 mb-4">
+                  <File className="w-4 h-4 text-purple-400/60" />
+                  <span className="text-sm text-purple-400/80 font-mono">{selectedFile}</span>
+                </div>
+              )}
+              <pre
+                className="text-xs leading-relaxed font-mono whitespace-pre-wrap break-all"
+                style={{ color: isDark ? 'rgba(240,240,245,0.75)' : '#333' }}
+              >
+                {previewContent}
+                {outputText.length > 8000 && !selectedFile && (
+                  <span style={{ color: 'rgba(240,240,245,0.25)' }}>
+                    {'\n\n... Select a file from the sidebar to view its full contents ...'}
+                  </span>
+                )}
+              </pre>
+            </>
           )}
-          <pre
-            className="text-xs leading-relaxed font-mono whitespace-pre-wrap break-all"
-            style={{ color: isDark ? 'rgba(240,240,245,0.75)' : '#333' }}
-          >
-            {previewContent}
-            {outputText.length > 8000 && !selectedFile && (
-              <span style={{ color: 'rgba(240,240,245,0.25)' }}>
-                {'\n\n... Select a file from the sidebar to view its full contents ...'}
-              </span>
-            )}
-          </pre>
         </div>
       </div>
 

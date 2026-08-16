@@ -16,12 +16,14 @@ interface ConversionInputProps {
   token: string; setToken: (v: string) => void;
   status: 'idle' | 'loading' | 'success' | 'error';
   errorMsg: string; progressMsg: string; progressPercent: number;
+  warningMsg?: string;
   onConvert: () => void;
+  onCancel?: () => void;
 }
 
 export const ConversionInput = ({
   url, setUrl, isPrivate, setIsPrivate, token, setToken,
-  status, errorMsg, progressMsg, progressPercent, onConvert,
+  status, errorMsg, progressMsg, progressPercent, warningMsg, onConvert, onCancel,
 }: ConversionInputProps) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -45,6 +47,22 @@ export const ConversionInput = ({
           >
             <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
             <p className="text-sm text-red-300">{errorMsg}</p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Rate limit warning */}
+      <AnimatePresence>
+        {!!warningMsg && status !== 'error' && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-start gap-3 p-4 rounded-2xl"
+            style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.25)' }}
+          >
+            <AlertCircle className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-yellow-300">{warningMsg}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -172,6 +190,18 @@ export const ConversionInput = ({
                 transition={{ duration: 0.3 }}
               />
             </div>
+            {onCancel && (
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="text-xs font-medium underline decoration-dotted underline-offset-2 transition-colors"
+                  style={{ color: isDark ? 'rgba(240,240,245,0.45)' : 'rgba(0,0,0,0.5)' }}
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

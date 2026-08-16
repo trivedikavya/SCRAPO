@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { motion, AnimatePresence } from 'framer-motion';
-import { parseGithubUrl, fetchFileTree, fetchFileContent } from './lib/github';
+import { parseGithubUrl, fetchFileTree, fetchFileContent, getLastRateLimitInfo } from './lib/github';
 
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useTheme } from './contexts/ThemeContext';
@@ -26,8 +26,17 @@ function AppContent() {
   const [outputStats, setOutputStats] = useState({ files: 0, lines: 0, size: 0 });
   const [outputText, setOutputText] = useState('');
   const [repoName, setRepoName] = useState('');
+  const [rateLimitWarning, setRateLimitWarning] = useState('');
+  const abortControllerRef = useRef<AbortController | null>(null);
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+
+  const isAbortError = (err: unknown): boolean =>
+    err instanceof DOMException && err.name === 'AbortError';
+
+  const handleCancel = () => {
+    abortControllerRef.current?.abort();
+  };
 
   const handleConvert = async () => {
     if (!url) return;
@@ -43,13 +52,31 @@ function AppContent() {
       return;
     }
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setStatus('loading');
     setErrorMsg('');
+    setRateLimitWarning('');
     setProgressPercent(0);
     setProgressMsg('Fetching file tree...');
 
     try {
-      const files = await fetchFileTree(repoInfo.owner, repoInfo.repo, isPrivate ? token : undefined);
+      const files = await fetchFileTree(
+        repoInfo.owner,
+        repoInfo.repo,
+        isPrivate ? token : undefined,
+        controller.signal
+      );
+
+      const rateLimit = getLastRateLimitInfo();
+      if (rateLimit && rateLimit.remaining <= 5) {
+        const resetTime = new Date(rateLimit.reset * 1000).toLocaleTimeString();
+        setRateLimitWarning(
+          `Heads up: only ${rateLimit.remaining}/${rateLimit.limit} GitHub API requests remaining (resets ${resetTime}).`
+        );
+      }
+
       let combinedText = `${repoInfo.repo}\n`;
       let totalLines = 0;
       let totalSize = 0;
@@ -58,7 +85,13 @@ function AppContent() {
         const file = files[i];
         setProgressMsg(`${i + 1} / ${files.length} — ${file.path}`);
         setProgressPercent(Math.round((i / files.length) * 100));
-        const content = await fetchFileContent(repoInfo.owner, repoInfo.repo, file.path, isPrivate ? token : undefined);
+        const content = await fetchFileContent(
+          repoInfo.owner,
+          repoInfo.repo,
+          file.path,
+          isPrivate ? token : undefined,
+          controller.signal
+        );
         if (content !== null) {
           combinedText += `\n${file.path}\n`;
           const lines = content.split('\n');
@@ -75,9 +108,16 @@ function AppContent() {
       setOutputStats({ files: files.length, lines: totalLines, size: totalSize });
       setStatus('success');
     } catch (err: unknown) {
+      if (isAbortError(err)) {
+        setErrorMsg('Conversion cancelled.');
+        setStatus('idle');
+        return;
+      }
       const message = err instanceof Error ? err.message : 'Could not access repo. Check URL or token.';
       setErrorMsg(message);
       setStatus('error');
+    } finally {
+      abortControllerRef.current = null;
     }
   };
 
@@ -181,7 +221,9 @@ function AppContent() {
                     token={token} setToken={setToken}
                     status={status} errorMsg={errorMsg}
                     progressMsg={progressMsg} progressPercent={progressPercent}
+                    warningMsg={rateLimitWarning}
                     onConvert={handleConvert}
+                    onCancel={handleCancel}
                   />
                 </div>
               </section>

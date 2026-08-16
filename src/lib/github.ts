@@ -43,6 +43,16 @@ export interface FileContentResponse {
   encoding: 'base64';
 }
 
+/**
+ * GitHub API rate limit snapshot, parsed from response headers.
+ */
+export interface RateLimitInfo {
+  limit: number;
+  remaining: number;
+  /** Unix timestamp (seconds) when the limit resets */
+  reset: number;
+}
+
 // ============================================================================
 // URL Parsing
 // ============================================================================
@@ -64,7 +74,7 @@ export interface FileContentResponse {
 export function parseGithubUrl(url: string): RepoInfo | null {
   // Match pattern: github.com/{owner}/{repo}
   // Handles optional protocol, .git suffix, query params, and fragments
-  const match = url.match(/github\.com\/([^\/]+)\/([^\/\s?#]+)/);
+  const match = url.match(/github\.com\/([^/]+)\/([^/\s?#]+)/);
   
   if (!match) {
     return null;
@@ -80,44 +90,207 @@ export function parseGithubUrl(url: string): RepoInfo | null {
 }
 
 // ============================================================================
+// Shared request helpers
+// ============================================================================
+
+/** Default timeout for the (single) file-tree request. */
+const TREE_TIMEOUT_MS = 20_000;
+/** Default timeout for individual per-file content requests. */
+const FILE_TIMEOUT_MS = 15_000;
+
+/** Module-level snapshot of the most recently observed rate limit state. */
+let lastRateLimitInfo: RateLimitInfo | null = null;
+
+/**
+ * Returns the most recent GitHub API rate limit info seen by this client,
+ * if any request has completed yet. Useful for surfacing "running low on
+ * requests" warnings in the UI.
+ */
+export function getLastRateLimitInfo(): RateLimitInfo | null {
+  return lastRateLimitInfo;
+}
+
+function buildHeaders(token?: string): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Accept': 'application/vnd.github+json',
+  };
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+  return headers;
+}
+
+function updateRateLimitInfo(response: Response): void {
+  const limit = response.headers.get('x-ratelimit-limit');
+  const remaining = response.headers.get('x-ratelimit-remaining');
+  const reset = response.headers.get('x-ratelimit-reset');
+  if (limit !== null && remaining !== null && reset !== null) {
+    lastRateLimitInfo = {
+      limit: Number(limit),
+      remaining: Number(remaining),
+      reset: Number(reset),
+    };
+  }
+}
+
+/**
+ * Wraps `fetch` with a request timeout, without relying on newer
+ * `AbortSignal.any`/`AbortSignal.timeout` APIs (broader browser support).
+ * Also respects an optional externally-provided signal (e.g. a user
+ * clicking "Cancel"), which is propagated as a distinct AbortError so
+ * callers can tell a user cancellation apart from a timeout.
+ */
+async function fetchWithTimeout(
+  url: string,
+  options: RequestInit,
+  timeoutMs: number,
+  externalSignal?: AbortSignal
+): Promise<Response> {
+  if (externalSignal?.aborted) {
+    throw new DOMException('The operation was aborted.', 'AbortError');
+  }
+
+  const controller = new AbortController();
+  let timedOut = false;
+  const timeoutId = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+
+  const onExternalAbort = () => controller.abort();
+  externalSignal?.addEventListener('abort', onExternalAbort, { once: true });
+
+  try {
+    return await fetch(url, { ...options, signal: controller.signal });
+  } catch (error) {
+    if (timedOut) {
+      throw new Error('The GitHub API took too long to respond. Please try again.', { cause: error });
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeoutId);
+    externalSignal?.removeEventListener('abort', onExternalAbort);
+  }
+}
+
+/**
+ * Builds a human-readable error message for a failed GitHub API response,
+ * distinguishing invalid/expired tokens, rate limiting, and missing repos
+ * instead of surfacing a generic failure.
+ */
+function buildGithubErrorMessage(
+  response: Response,
+  errorData: { message?: string },
+  hasToken: boolean
+): string {
+  const status = response.status;
+
+  if (status === 401) {
+    return 'Invalid or expired GitHub token. Please check your Personal Access Token and try again.';
+  }
+
+  if (status === 403) {
+    const remaining = response.headers.get('x-ratelimit-remaining');
+    if (remaining === '0') {
+      const reset = response.headers.get('x-ratelimit-reset');
+      const resetTime = reset ? new Date(Number(reset) * 1000).toLocaleTimeString() : 'shortly';
+      return hasToken
+        ? `GitHub API rate limit exceeded. It resets at ${resetTime}.`
+        : `GitHub API rate limit exceeded (60 requests/hour without a token). Add a Personal Access Token to raise this to 5,000/hour. Resets at ${resetTime}.`;
+    }
+    return 'Access forbidden. Your token may not have permission to read this repository.';
+  }
+
+  if (status === 404) {
+    return hasToken
+      ? 'Repository not found. Double-check the URL and that your token has access to it.'
+      : 'Repository not found. If it is private, enable "Private Repository" and provide a Personal Access Token.';
+  }
+
+  return errorData.message || response.statusText || `Request failed with status ${response.status}.`;
+}
+
+// ============================================================================
 // File Tree Retrieval
 // ============================================================================
+
+/**
+ * Looks up a repository's default branch and whether it has any commits yet.
+ * Used as a fallback when the `HEAD` ref fails to resolve a tree (e.g. for
+ * edge cases around empty or newly created repositories).
+ */
+async function getRepoMeta(
+  owner: string,
+  repo: string,
+  token?: string,
+  signal?: AbortSignal
+): Promise<{ defaultBranch: string; isEmpty: boolean } | null> {
+  try {
+    const response = await fetchWithTimeout(
+      `https://api.github.com/repos/${owner}/${repo}`,
+      { headers: buildHeaders(token) },
+      TREE_TIMEOUT_MS,
+      signal
+    );
+    if (!response.ok) return null;
+    const data = await response.json();
+    return { defaultBranch: data.default_branch, isEmpty: data.size === 0 };
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Fetches the complete file tree for a GitHub repository
  * 
  * Uses the GitHub Trees API with recursive=1 to get all files in a single call.
  * Automatically filters out non-file entries and applies file exclusion rules.
+ * If the default `HEAD` ref fails to resolve (e.g. unusual default branch
+ * setups), falls back to looking up and retrying with the repo's actual
+ * default branch, and gives a clear message for genuinely empty repositories.
  * 
  * @param owner - Repository owner (username or organization)
  * @param repo - Repository name
  * @param token - Optional GitHub Personal Access Token for private repos
+ * @param signal - Optional AbortSignal to support user-initiated cancellation
  * @returns Promise resolving to array of filtered file entries
  * @throws Error if API request fails
  */
 export async function fetchFileTree(
   owner: string,
   repo: string,
-  token?: string
+  token?: string,
+  signal?: AbortSignal
 ): Promise<GithubFile[]> {
-  const url = `https://api.github.com/repos/${owner}/${repo}/git/trees/HEAD?recursive=1`;
-  
-  const headers: Record<string, string> = {
-    'Accept': 'application/vnd.github+json',
-  };
-  
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
+  const headers = buildHeaders(token);
+
+  const requestTree = (ref: string) =>
+    fetchWithTimeout(
+      `https://api.github.com/repos/${owner}/${repo}/git/trees/${ref}?recursive=1`,
+      { headers },
+      TREE_TIMEOUT_MS,
+      signal
+    );
+
+  let response = await requestTree('HEAD');
+
+  if (!response.ok && response.status === 404) {
+    const meta = await getRepoMeta(owner, repo, token, signal);
+    if (meta?.isEmpty) {
+      throw new Error('This repository appears to be empty (no commits yet), so there is nothing to convert.');
+    }
+    if (meta?.defaultBranch) {
+      response = await requestTree(meta.defaultBranch);
+    }
   }
-  
-  const response = await fetch(url, { headers });
-  
+
+  updateRateLimitInfo(response);
+
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    const errorMessage = errorData.message || response.statusText;
-    throw new Error(errorMessage);
+    throw new Error(buildGithubErrorMessage(response, errorData, !!token));
   }
-  
+
   const data = await response.json();
   const tree: GithubFile[] = data.tree || [];
   
@@ -195,30 +368,30 @@ export function shouldIncludeFile(file: GithubFile): boolean {
  * Uses the GitHub Contents API to retrieve file content.
  * Content is returned as base64-encoded string and decoded to UTF-8 text.
  * 
+ * Individual file failures (404, timeout, decode errors) are swallowed and
+ * return `null` so a single bad file doesn't abort the whole conversion.
+ * A user-initiated cancellation (via `signal`), however, is re-thrown so the
+ * caller can stop the overall conversion loop immediately.
+ * 
  * @param owner - Repository owner
  * @param repo - Repository name
  * @param path - File path relative to repository root
  * @param token - Optional GitHub Personal Access Token
+ * @param signal - Optional AbortSignal to support user-initiated cancellation
  * @returns Promise resolving to UTF-8 decoded file content, or null if fetch fails
  */
 export async function fetchFileContent(
   owner: string,
   repo: string,
   path: string,
-  token?: string
+  token?: string,
+  signal?: AbortSignal
 ): Promise<string | null> {
   const url = `https://api.github.com/repos/${owner}/${repo}/contents/${path}`;
-  
-  const headers: Record<string, string> = {
-    'Accept': 'application/vnd.github+json',
-  };
-  
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
+  const headers = buildHeaders(token);
   
   try {
-    const response = await fetch(url, { headers });
+    const response = await fetchWithTimeout(url, { headers }, FILE_TIMEOUT_MS, signal);
     
     if (!response.ok) {
       return null;
@@ -233,6 +406,10 @@ export async function fetchFileContent(
     // Decode base64 content to UTF-8 text
     return decodeBase64Utf8(data.content);
   } catch (error) {
+    if (signal?.aborted) {
+      // Propagate user-initiated cancellation so the conversion loop stops.
+      throw error;
+    }
     console.error(`Failed to fetch ${path}:`, error);
     return null;
   }
