@@ -40,9 +40,9 @@ Scrapo has been crafted with a premium developer SaaS layout inspired by modern 
 
 ##  Tech Stack
 
-- **Framework**: [React 19](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/App.tsx) & [Vite](file:///c:/Users/hp/OneDrive/Desktop/Repotext/vite.config.ts)
+- **Framework**: [React 19](./src/App.tsx) & [Vite](./vite.config.ts)
 - **Language**: TypeScript (Strict Typings)
-- **Styling**: [Tailwind CSS](file:///c:/Users/hp/OneDrive/Desktop/Repotext/tailwind.config.js) & Custom Glassmorphic [CSS Utilities](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/index.css)
+- **Styling**: [Tailwind CSS](./tailwind.config.js) & Custom Glassmorphic [CSS Utilities](./src/index.css)
 - **Animations**: Framer Motion
 - **Icons**: Lucide React
 - **Exporting**: jsPDF (PDF document generation)
@@ -99,12 +99,12 @@ The output files will be built inside the `/dist` directory, ready to deploy to 
 
 ##  Project Structure
 
-- [`/src/App.tsx`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/App.tsx): App root, core conversion state (`url`, `token`, `status`, progress, cancellation), and view switching between the landing page and `ResultsDashboard`.
-- [`/src/lib/github.ts`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/lib/github.ts): GitHub API client — URL parsing, recursive tree-fetch (with default-branch fallback), per-file content retrieval, request timeouts/cancellation, rate-limit tracking, and file exclusion rules.
-- [`/src/contexts/ThemeContext.tsx`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/contexts/ThemeContext.tsx): Dark/light theme provider consumed throughout the UI.
-- [`/src/components/`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/components/): UI components — `ConversionInput` (URL/token form, progress, cancel), `ResultsDashboard` (file tree, preview, exports), `HeroParticleOrb`, `SpotlightFeatureGrid`, `AnimatedBackground`, `Navbar`, `Footer`, `TextRepel`, `VelocityMarquee`, `Signature`.
-- [`/src/index.css`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/index.css) / [`/src/App.css`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/App.css): Design system configuration, animations, custom glassmorphism styles.
-- [`/index.html`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/index.html): HTML entry document.
+- [`/src/App.tsx`](./src/App.tsx): App root, core conversion state (`url`, `token`, `status`, progress, cancellation), and view switching between the landing page and `ResultsDashboard`.
+- [`/src/lib/github.ts`](./src/lib/github.ts): GitHub API client — URL parsing, recursive tree-fetch (with default-branch fallback), per-file content retrieval, request timeouts/cancellation, rate-limit tracking, and file exclusion rules.
+- [`/src/contexts/ThemeContext.tsx`](./src/contexts/ThemeContext.tsx): Dark/light theme provider consumed throughout the UI.
+- [`/src/components/`](./src/components/): UI components — `ConversionInput` (URL/token form, progress, cancel), `ResultsDashboard` (file tree, preview, exports), `HeroParticleOrb`, `SpotlightFeatureGrid`, `AnimatedBackground`, `Navbar`, `Footer`, `TextRepel`, `VelocityMarquee`, `Signature`.
+- [`/src/index.css`](./src/index.css) / [`/src/App.css`](./src/App.css): Design system configuration, animations, custom glassmorphism styles.
+- [`/index.html`](./index.html): HTML entry document.
 
 > See [Roadmap.md](./Roadmap.md) for planned architectural changes to this structure.
 
@@ -124,7 +124,7 @@ By default, the client excludes standard build, binary, lock, and configuration 
 | **System Binaries** | `.exe`, `.dll`, `.so`, `.class`, `.pyc`, `.o` |
 
 > [!NOTE]
-> File filtering rules can be customized or extended in the [`shouldIncludeFile()`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/lib/github.ts#L169) function inside [`src/lib/github.ts`](file:///c:/Users/hp/OneDrive/Desktop/Repotext/src/lib/github.ts).
+> File filtering rules can be customized or extended in the [`shouldIncludeFile()`](./src/lib/github.ts#L169) function inside [`src/lib/github.ts`](./src/lib/github.ts).
 
 ---
 

@@ -196,7 +196,7 @@ function buildGithubErrorMessage(
       const resetTime = reset ? new Date(Number(reset) * 1000).toLocaleTimeString() : 'shortly';
       return hasToken
         ? `GitHub API rate limit exceeded. It resets at ${resetTime}.`
-        : `GitHub API rate limit exceeded (60 requests/hour without a token). Add a Personal Access Token to raise this to 5,000/hour. Resets at ${resetTime}.`;
+        : `GitHub API rate limit exceeded (60 requests/hour without authentication). Sign in with GitHub or add a Personal Access Token to raise this to 5,000/hour. Resets at ${resetTime}.`;
     }
     return 'Access forbidden. Your token may not have permission to read this repository.';
   }

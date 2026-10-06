@@ -1,7 +1,15 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { motion, AnimatePresence } from 'framer-motion';
 import { parseGithubUrl, fetchFileTree, fetchFileContent, getLastRateLimitInfo } from './lib/github';
+import {
+  completeGithubLoginFromUrl,
+  isGithubAuthConfigured,
+  logoutGithub,
+  restoreGithubSession,
+  startGithubLogin,
+  type GithubAuthUser,
+} from './lib/githubAuth';
 
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useTheme } from './contexts/ThemeContext';
@@ -27,15 +35,75 @@ function AppContent() {
   const [outputText, setOutputText] = useState('');
   const [repoName, setRepoName] = useState('');
   const [rateLimitWarning, setRateLimitWarning] = useState('');
+  const [githubToken, setGithubToken] = useState<string | null>(null);
+  const [githubUser, setGithubUser] = useState<GithubAuthUser | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+
+  // Restore or complete a "Sign in with GitHub" session on mount. This
+  // covers two cases: (1) the user just got redirected back from GitHub's
+  // consent screen with a `?code=` in the URL, and (2) a page reload within
+  // the same tab session where a token was already stored.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const fromCallback = await completeGithubLoginFromUrl();
+        if (fromCallback) {
+          if (!cancelled) {
+            setGithubToken(fromCallback.token);
+            setGithubUser(fromCallback.user);
+          }
+          return;
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setErrorMsg(err instanceof Error ? err.message : 'GitHub sign-in failed.');
+          setStatus('error');
+        }
+        return;
+      }
+      const restored = restoreGithubSession();
+      if (restored && !cancelled) {
+        setGithubToken(restored.token);
+        setGithubUser(restored.user);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const isAbortError = (err: unknown): boolean =>
     err instanceof DOMException && err.name === 'AbortError';
 
   const handleCancel = () => {
     abortControllerRef.current?.abort();
+  };
+
+  const handleGithubLogin = () => {
+    try {
+      startGithubLogin();
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'GitHub sign-in is not configured.');
+      setStatus('error');
+    }
+  };
+
+  const handleGithubLogout = () => {
+    logoutGithub();
+    setGithubToken(null);
+    setGithubUser(null);
+  };
+
+  // A pasted Personal Access Token (only used when "Private Repository" is
+  // enabled) always takes precedence, since it's the only way to read
+  // private repos. Otherwise, a signed-in OAuth token (public data only)
+  // is used automatically to raise the rate limit for anonymous users.
+  const getEffectiveToken = (): string | undefined => {
+    if (isPrivate && token) return token;
+    return githubToken ?? undefined;
   };
 
   const handleConvert = async () => {
@@ -54,6 +122,7 @@ function AppContent() {
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
+    const effectiveToken = getEffectiveToken();
 
     setStatus('loading');
     setErrorMsg('');
@@ -65,7 +134,7 @@ function AppContent() {
       const files = await fetchFileTree(
         repoInfo.owner,
         repoInfo.repo,
-        isPrivate ? token : undefined,
+        effectiveToken,
         controller.signal
       );
 
@@ -89,7 +158,7 @@ function AppContent() {
           repoInfo.owner,
           repoInfo.repo,
           file.path,
-          isPrivate ? token : undefined,
+          effectiveToken,
           controller.signal
         );
         if (content !== null) {
@@ -224,6 +293,10 @@ function AppContent() {
                     warningMsg={rateLimitWarning}
                     onConvert={handleConvert}
                     onCancel={handleCancel}
+                    githubUser={githubUser}
+                    githubAuthConfigured={isGithubAuthConfigured()}
+                    onGithubLogin={handleGithubLogin}
+                    onGithubLogout={handleGithubLogout}
                   />
                 </div>
               </section>

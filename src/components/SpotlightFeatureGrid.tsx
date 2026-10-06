@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import type { CSSProperties } from 'react';
 import { motion } from 'framer-motion';
 import { useTheme } from '../contexts/ThemeContext';
 
@@ -90,7 +91,7 @@ const SpotlightCard = ({ title, desc, icon, iconColor, iconBg, iconBorder, glow,
         backdropFilter: 'blur(12px)',
         boxShadow: isDark ? `0 0 0 0 ${glow}` : '0 2px 16px rgba(0,0,0,0.04)',
         transition: 'box-shadow 0.3s, border-color 0.3s, background-color 0.3s',
-        ['--spotlight-color' as any]: spotlightColor,
+        ['--spotlight-color' as unknown as keyof CSSProperties]: spotlightColor,
       }}
       onMouseEnter={e => {
         (e.currentTarget as HTMLElement).style.boxShadow = `0 8px 40px ${glow}`;

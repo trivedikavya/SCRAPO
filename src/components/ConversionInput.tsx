@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Lock, Unlock, Shield, Loader2, AlertCircle } from 'lucide-react';
+import { ArrowRight, Lock, Unlock, Shield, Loader2, AlertCircle, LogOut } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
+import type { GithubAuthUser } from '../lib/githubAuth';
 
 const GithubIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -19,11 +20,16 @@ interface ConversionInputProps {
   warningMsg?: string;
   onConvert: () => void;
   onCancel?: () => void;
+  githubUser?: GithubAuthUser | null;
+  githubAuthConfigured?: boolean;
+  onGithubLogin?: () => void;
+  onGithubLogout?: () => void;
 }
 
 export const ConversionInput = ({
   url, setUrl, isPrivate, setIsPrivate, token, setToken,
   status, errorMsg, progressMsg, progressPercent, warningMsg, onConvert, onCancel,
+  githubUser, githubAuthConfigured, onGithubLogin, onGithubLogout,
 }: ConversionInputProps) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -142,21 +148,61 @@ export const ConversionInput = ({
       </div>
 
       {/* Controls row */}
-      <div className="flex items-center justify-between px-1">
-        <motion.button
-          onClick={() => setIsPrivate(!isPrivate)}
-          whileHover={{ scale: 1.04 }}
-          whileTap={{ scale: 0.96 }}
-          className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
-          style={{
-            background: isPrivate ? 'rgba(124,58,237,0.15)' : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'),
-            border: isPrivate ? '1px solid rgba(124,58,237,0.3)' : (isDark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(0,0,0,0.08)'),
-            color: isPrivate ? '#7c3aed' : (isDark ? 'rgba(240,240,245,0.45)' : 'rgba(0,0,0,0.5)'),
-          }}
-        >
-          {isPrivate ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
-          Private Repository
-        </motion.button>
+      <div className="flex items-center justify-between px-1 flex-wrap gap-2">
+        <div className="flex items-center gap-2">
+          <motion.button
+            onClick={() => setIsPrivate(!isPrivate)}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
+            style={{
+              background: isPrivate ? 'rgba(124,58,237,0.15)' : (isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)'),
+              border: isPrivate ? '1px solid rgba(124,58,237,0.3)' : (isDark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(0,0,0,0.08)'),
+              color: isPrivate ? '#7c3aed' : (isDark ? 'rgba(240,240,245,0.45)' : 'rgba(0,0,0,0.5)'),
+            }}
+          >
+            {isPrivate ? <Lock className="w-3.5 h-3.5" /> : <Unlock className="w-3.5 h-3.5" />}
+            Private Repository
+          </motion.button>
+
+          {/* GitHub sign-in: optional rate-limit boost (60/hr -> 5,000/hr) without pasting a token */}
+          {githubAuthConfigured && (
+            githubUser ? (
+              <motion.button
+                onClick={onGithubLogout}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                title="Signed in via GitHub (higher rate limit active). Click to sign out."
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
+                style={{
+                  background: 'rgba(34,197,94,0.12)',
+                  border: '1px solid rgba(34,197,94,0.3)',
+                  color: '#22c55e',
+                }}
+              >
+                <img src={githubUser.avatarUrl} alt="" className="w-3.5 h-3.5 rounded-full" />
+                {githubUser.login}
+                <LogOut className="w-3 h-3 opacity-60" />
+              </motion.button>
+            ) : (
+              <motion.button
+                onClick={onGithubLogin}
+                whileHover={{ scale: 1.04 }}
+                whileTap={{ scale: 0.96 }}
+                title="Sign in with GitHub to raise the API rate limit to 5,000 requests/hour"
+                className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
+                style={{
+                  background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
+                  border: isDark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(0,0,0,0.08)',
+                  color: isDark ? 'rgba(240,240,245,0.45)' : 'rgba(0,0,0,0.5)',
+                }}
+              >
+                <GithubIcon className="w-3.5 h-3.5" />
+                Sign in with GitHub
+              </motion.button>
+            )
+          )}
+        </div>
 
         <div className="flex items-center gap-1.5 text-xs" style={{ color: isDark ? 'rgba(240,240,245,0.3)' : 'rgba(0,0,0,0.4)' }}>
           <Shield className="w-3 h-3" />

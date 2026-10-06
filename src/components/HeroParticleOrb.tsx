@@ -23,7 +23,7 @@ export const HeroParticleOrb = () => {
   const particlesRef = useRef<Particle[]>([]);
   const mouseRef = useRef({ x: -9999, y: -9999 });
   const rafRef = useRef<number | undefined>(undefined);
-  const startRef = useRef(Date.now());
+  const startRef = useRef<number>(0);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -100,6 +100,7 @@ export const HeroParticleOrb = () => {
     }));
 
     // ── Animation loop ────────────────────────────────────
+    startRef.current = Date.now();
     const animate = () => {
       ctx.clearRect(0, 0, SIZE, SIZE);
       const elapsed = (Date.now() - startRef.current) / 1000;

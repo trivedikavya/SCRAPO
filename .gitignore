@@ -12,6 +12,17 @@ dist
 dist-ssr
 *.local
 
+# Environment variables (never commit real secrets)
+.env
+.env.local
+.env.*.local
+
+# Vercel
+.vercel
+
+# Internal planning / spec docs (kept local only, not part of the public repo)
+.kiro
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

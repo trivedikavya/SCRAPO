@@ -11,6 +11,12 @@ type OpentypeGlyph = {
   advanceWidth?: number;
   getPath: (x: number, y: number, fontSize: number) => { toPathData: (decimals: number) => string };
 };
+// opentype.js ships no type declarations; describe just the shape we use so
+// we can avoid `any` when unwrapping its ESM default export.
+type OpentypeModuleShape = {
+  default?: { parse?: (buffer: ArrayBuffer) => OpentypeFont };
+  parse?: (buffer: ArrayBuffer) => OpentypeFont;
+};
 
 interface SignatureProps {
   /** Text to generate signature for */
@@ -58,12 +64,9 @@ export function Signature({
     async function load() {
       try {
         // Dynamic import — avoids ESM default-export ambiguity at module parse time
-        // @ts-ignore
-        const opentype = await import("opentype.js");
+        const opentype = (await import("opentype.js")) as unknown as OpentypeModuleShape;
         // opentype.js v2 ESM: actual API lives on .default
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const parse: (buffer: ArrayBuffer) => OpentypeFont =
-          (opentype as any).default?.parse ?? (opentype as any).parse;
+        const parse = opentype.default?.parse ?? opentype.parse;
 
         if (typeof parse !== "function") {
           throw new Error("opentype.parse is not available");
