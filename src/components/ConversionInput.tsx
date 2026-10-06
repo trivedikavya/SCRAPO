@@ -1,6 +1,6 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowRight, Lock, Unlock, Shield, Loader2, AlertCircle, LogOut } from 'lucide-react';
-import { useTheme } from '../contexts/ThemeContext';
+import { useTheme } from '../contexts/useTheme';
 import type { GithubAuthUser } from '../lib/githubAuth';
 
 const GithubIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (

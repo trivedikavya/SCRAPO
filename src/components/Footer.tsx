@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, useInView } from 'framer-motion';
 import { useRef } from 'react';
 import { Signature } from './Signature';
-import { useTheme } from '../contexts/ThemeContext';
+import { useTheme } from '../contexts/useTheme';
 
 // ── Footer ──────────────────────────────────────────────────────────────────
 export const Footer = () => {

@@ -153,10 +153,7 @@ canvas.particle-canvas {
   animation: glow-pulse 4s ease-in-out infinite;
 }
 
-/* ─── Text gradient ──────────────────────────────── */
+/* ─── Title color (flat, no gradient - see TextRepel.tsx) ──────────── */
 .gradient-text {
-  background: linear-gradient(135deg, #7c3aed, #2563eb, #a855f7);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: #a855f7;
 }

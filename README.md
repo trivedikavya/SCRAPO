@@ -1,5 +1,6 @@
 #  Scrapo (RepoToTXT)
 
+[![CI](https://github.com/trivedikavya/Repotext/actions/workflows/ci.yml/badge.svg)](https://github.com/trivedikavya/Repotext/actions/workflows/ci.yml)
 [![Vite](https://img.shields.io/badge/Vite-8.0-blueviolet?style=flat-square&logo=vite)](https://vitejs.dev/)
 [![React](https://img.shields.io/badge/React-19.0-61DAFB?style=flat-square&logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6.0-3178C6?style=flat-square&logo=typescript)](https://www.typescriptlang.org/)
@@ -32,6 +33,7 @@ Scrapo has been crafted with a premium developer SaaS layout inspired by modern 
 -  **Recursive Repository Parsing**: Auto-parses full directory structures recursively via the GitHub Trees API.
 -  **Smart Filtering Engine**: Instantly filters out binary files (images, audio, video), lockfiles, packages, and build dependencies to maximize token efficiency.
 -  **Private Repository Mode**: Simple security toggle with option to pass a GitHub Personal Access Token (PAT) for authenticated tree scans.
+-  **Sign in with GitHub** *(optional)*: Raises the GitHub API rate limit from 60 → 5,000 requests/hour for public repos without manually creating a token. See [CONTRIBUTING.md](./CONTRIBUTING.md#optional-setting-up-sign-in-with-github-locally) to set this up for your own deployment.
 -  **Real-time Pipeline Visualization**: Dynamic conversion indicator showing filenames and percentage completion step-by-step.
 -  **Multi-format Exports**: Single-click downloads for raw `.txt` or monospace formatted `.pdf` copies.
 -  **Integrated Code Preview**: Inspect the aggregated structure directly from the browser in a monospace preview.
@@ -88,12 +90,16 @@ Make sure you have Node.js (v18 or higher) and npm installed.
    ```
 4. Open [http://localhost:5173](http://localhost:5173) in your browser.
 
+At this point the app is fully functional for public repos (anonymous, 60 requests/hour) and private repos (via a manually-pasted Personal Access Token). The "Sign in with GitHub" button is optional and requires a bit more setup — see [CONTRIBUTING.md](./CONTRIBUTING.md#optional-setting-up-sign-in-with-github-locally).
+
 ###  Building for Production
 To generate static production-ready bundles:
 ```bash
 npm run build
 ```
-The output files will be built inside the `/dist` directory, ready to deploy to static hosts like Vercel, Netlify, or GitHub Pages.
+The output files will be built inside the `/dist` directory, ready to deploy to any static host (Netlify, GitHub Pages, Cloudflare Pages, etc.).
+
+> **Note:** The optional "Sign in with GitHub" feature additionally requires a serverless function (`api/github-oauth-token.ts`) to securely exchange the OAuth code for a token. This repo is set up for **Vercel**, which auto-detects the `/api` folder. Purely static hosts (e.g. GitHub Pages) can still serve the rest of the app fine — the sign-in button just won't work there, and users can keep using the manual Personal Access Token option instead.
 
 ---
 

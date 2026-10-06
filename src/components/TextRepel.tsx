@@ -116,11 +116,7 @@ const RepelChar = ({
         scale,
         display: 'inline-block',
         transformOrigin: 'center bottom',
-        background: 'linear-gradient(135deg, #7c3aed, #2563eb, #a855f7)',
-        WebkitBackgroundClip: 'text',
-        backgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
-        color: 'transparent',
+        color: '#a855f7',
       }}
       className={`select-none ${letterClassName ?? ''}`}
     >

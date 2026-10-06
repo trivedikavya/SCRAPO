@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { motion, useScroll, useVelocity, useTransform, useSpring, useAnimationFrame, useMotionValue } from 'framer-motion';
-import { useTheme } from '../contexts/ThemeContext';
+import { useTheme } from '../contexts/useTheme';
 
 // ── Platform + IDE definitions with real SVG icons ─────────────────────────
 const PLATFORMS = [

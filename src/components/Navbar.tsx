@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Moon, Sun } from 'lucide-react';
-import { useTheme } from '../contexts/ThemeContext';
+import { useTheme } from '../contexts/useTheme';
 
 // ── Custom SCRAPO logo mark ─────────────────────────────────────────────
 const LogoMark = () => (

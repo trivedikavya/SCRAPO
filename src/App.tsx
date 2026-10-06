@@ -12,7 +12,7 @@ import {
 } from './lib/githubAuth';
 
 import { ThemeProvider } from './contexts/ThemeContext';
-import { useTheme } from './contexts/ThemeContext';
+import { useTheme } from './contexts/useTheme';
 import { AnimatedBackground } from './components/AnimatedBackground';
 import { Navbar } from './components/Navbar';
 import { HeroParticleOrb } from './components/HeroParticleOrb';
