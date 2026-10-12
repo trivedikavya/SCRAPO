@@ -16,7 +16,7 @@ Premium AI models like Claude and Gemini offer a feature I had come to rely on h
 
 The problem is that this feature is usually locked behind Pro or Premium subscription tiers. I kept worrying that a workflow I depended on so much would always require a paid plan, with no guarantee it would stay affordable or even available in the free tier going forward.
 
-So I decided to build it myself. Scrapo replicates that exact capability — take any public (or private, with a token) GitHub repository, recursively pull its files, filter out the noise (binaries, lockfiles, build artifacts), and bundle everything into a single, clean, AI-ready text file — so anyone can get that same "drop a repo link in" experience with any LLM, for free, without depending on which pricing tier they're on.
+So I decided to build it myself. Scrapo replicates that exact capability take any public (or private, with a token) GitHub repository, recursively pull its files, filter out the noise (binaries, lockfiles, build artifacts), and bundle everything into a single, clean, AI-ready text file so anyone can get that same "drop a repo link in" experience with any LLM, for free, without depending on which pricing tier they're on.
 
 ---
 
