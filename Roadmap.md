@@ -1,4 +1,4 @@
-#  Roadmap.md Scrapo (RepoToTXT) Project Execution Plan
+#  Roadmap.md Scrapo Project Execution Plan
 
 This document consolidates the project's planning notes into a single source of truth. Roadmap-style content was previously scattered across `README.md` (" Roadmap / Future Extensions"), `IMPLEMENTATION_DETAILS.md` ("Future Enhancements"), `TASK_24.1_COMPLETION_SUMMARY.md` ("Next Steps"), `QUICK_START_GUIDE.md` ("Optional Enhancements"), and `.kiro/specs/repo-to-txt/tasks.md` (unchecked test subtasks) — with overlaps and some outdated items (a few "future" ideas, like Framer Motion animations and the dark/light theme toggle, are already implemented in current `src/`).
 
