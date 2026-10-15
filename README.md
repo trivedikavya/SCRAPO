@@ -1,4 +1,4 @@
-#  Scrapo (RepoToTXT)
+#  Scrapo 
 
 [![CI](https://github.com/trivedikavya/Repotext/actions/workflows/ci.yml/badge.svg)](https://github.com/trivedikavya/Repotext/actions/workflows/ci.yml)
 [![Vite](https://img.shields.io/badge/Vite-8.0-blueviolet?style=flat-square&logo=vite)](https://vitejs.dev/)
@@ -8,15 +8,6 @@
 
 **Scrapo**  is a premium, developer-focused web application designed to instantly convert any GitHub repository into a single, structured, AI-ready text bundle. By preparing codebases for Large Language Models (LLMs) like Claude, GPT-4, and Gemini, it helps developers bypass token overhead while retaining maximum context.
 
----
-
-##  Motivation / Why I Built This
-
-Premium AI models like Claude and Gemini offer a feature I had come to rely on heavily: paste a GitHub repository link, and the model ingests and analyzes the *entire* codebase for you — no manual copy-pasting of files, no missing context. Over time, this became a core part of how I worked with LLMs on real projects.
-
-The problem is that this feature is usually locked behind Pro or Premium subscription tiers. I kept worrying that a workflow I depended on so much would always require a paid plan, with no guarantee it would stay affordable or even available in the free tier going forward.
-
-So I decided to build it myself. Scrapo replicates that exact capability take any public (or private, with a token) GitHub repository, recursively pull its files, filter out the noise (binaries, lockfiles, build artifacts), and bundle everything into a single, clean, AI-ready text file so anyone can get that same "drop a repo link in" experience with any LLM, for free, without depending on which pricing tier they're on.
 
 ---
 
