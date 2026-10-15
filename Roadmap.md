@@ -1,6 +1,6 @@
-# 🗺️ Roadmap.md — Scrapo (RepoToTXT) Project Execution Plan
+#  Roadmap.md Scrapo (RepoToTXT) Project Execution Plan
 
-This document consolidates the project's planning notes into a single source of truth. Roadmap-style content was previously scattered across `README.md` ("🔮 Roadmap / Future Extensions"), `IMPLEMENTATION_DETAILS.md` ("Future Enhancements"), `TASK_24.1_COMPLETION_SUMMARY.md` ("Next Steps"), `QUICK_START_GUIDE.md` ("Optional Enhancements"), and `.kiro/specs/repo-to-txt/tasks.md` (unchecked test subtasks) — with overlaps and some outdated items (a few "future" ideas, like Framer Motion animations and the dark/light theme toggle, are already implemented in current `src/`).
+This document consolidates the project's planning notes into a single source of truth. Roadmap-style content was previously scattered across `README.md` (" Roadmap / Future Extensions"), `IMPLEMENTATION_DETAILS.md` ("Future Enhancements"), `TASK_24.1_COMPLETION_SUMMARY.md` ("Next Steps"), `QUICK_START_GUIDE.md` ("Optional Enhancements"), and `.kiro/specs/repo-to-txt/tasks.md` (unchecked test subtasks) — with overlaps and some outdated items (a few "future" ideas, like Framer Motion animations and the dark/light theme toggle, are already implemented in current `src/`).
 
 **Current project status:** Early-stage, solo-developed, MVP-complete. The core feature — converting a public/private GitHub repo into a single AI-ready text/PDF bundle — works end-to-end, entirely client-side (no backend). The project has no automated tests, no CI, and no LICENSE file yet.
 
@@ -19,7 +19,7 @@ Immediate, low-risk tasks doable right now without architectural changes.
 
 ### Housekeeping
 - [x] **Add a `LICENSE` file**: Added `LICENSE` (Apache License 2.0) and set `"license": "Apache-2.0"` in `package.json`.
-- [x] **Fix stale docs**: README's "📂 Project Structure" section updated to reflect the full modularized `src/components/*` list and `ThemeContext`.
+- [x] **Fix stale docs**: README's " Project Structure" section updated to reflect the full modularized `src/components/*` list and `ThemeContext`.
 - [ ] **Consolidate historical `.md` files** *(recommended, not urgent)*: `BEFORE_AFTER_COMPARISON.md`, `UI_REDESIGN_SUMMARY.md`, `MODULAR_REDESIGN_PROGRESS.md`, `TASK_24.1_COMPLETION_SUMMARY.md`, `INTEGRATION_TEST_REPORT.md`, `COMPONENT_WIRING_DIAGRAM.md`, and `QUICK_START_GUIDE.md` are historical progress reports from earlier redesign iterations that now overlap heavily with this Roadmap and each other. Consider archiving them into a `docs/archive/` folder (or trimming/deleting once no longer useful) to keep the repo root clean — left untouched for now, purely a suggestion for later.
 
 ### Quick wins
