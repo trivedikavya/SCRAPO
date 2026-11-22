@@ -1,7 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { jsPDF } from 'jspdf';
 import { motion, AnimatePresence } from 'framer-motion';
-import { parseGithubUrl, fetchFileTree, fetchFileContent, getLastRateLimitInfo } from './lib/github';
+import {
+  parseGithubUrl,
+  fetchFileTree,
+  fetchFileContent,
+  fetchBranches,
+  getRepoMeta,
+  getLastRateLimitInfo,
+  type GithubBranch,
+} from './lib/github';
 import {
   completeGithubLoginFromUrl,
   isGithubAuthConfigured,
@@ -37,9 +45,21 @@ function AppContent() {
   const [rateLimitWarning, setRateLimitWarning] = useState('');
   const [githubToken, setGithubToken] = useState<string | null>(null);
   const [githubUser, setGithubUser] = useState<GithubAuthUser | null>(null);
+  const [branches, setBranches] = useState<GithubBranch[]>([]);
+  const [selectedBranch, setSelectedBranch] = useState('');
+  const [defaultBranch, setDefaultBranch] = useState('');
+  const [branchesLoading, setBranchesLoading] = useState(false);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const branchFetchControllerRef = useRef<AbortController | null>(null);
+  const lastBranchFetchKeyRef = useRef<string | null>(null);
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+
+  // A pasted Personal Access Token (only used when "Private Repository" is
+  // enabled) always takes precedence, since it's the only way to read
+  // private repos. Otherwise, a signed-in OAuth token (public data only)
+  // is used automatically to raise the rate limit for anonymous users.
+  const effectiveToken = isPrivate && token ? token : (githubToken ?? undefined);
 
   // Restore or complete a "Sign in with GitHub" session on mount. This
   // covers two cases: (1) the user just got redirected back from GitHub's
@@ -97,14 +117,69 @@ function AppContent() {
     setGithubUser(null);
   };
 
-  // A pasted Personal Access Token (only used when "Private Repository" is
-  // enabled) always takes precedence, since it's the only way to read
-  // private repos. Otherwise, a signed-in OAuth token (public data only)
-  // is used automatically to raise the rate limit for anonymous users.
-  const getEffectiveToken = (): string | undefined => {
-    if (isPrivate && token) return token;
-    return githubToken ?? undefined;
-  };
+  // Debounced branch-list fetch: whenever the URL resolves to a new
+  // owner/repo, fetch its branches (and default branch) so the dropdown can
+  // be shown pre-filled. Fails silently - the dropdown just won't appear
+  // and conversion still works fine against the default branch (HEAD).
+  useEffect(() => {
+    const repoInfo = parseGithubUrl(url);
+    if (!repoInfo) {
+      branchFetchControllerRef.current?.abort();
+      lastBranchFetchKeyRef.current = null;
+      // Deferred (not called synchronously in the effect body) to avoid
+      // cascading-render lint warnings from react-hooks/set-state-in-effect.
+      const resetTimer = setTimeout(() => {
+        setBranches([]);
+        setSelectedBranch('');
+        setDefaultBranch('');
+        setBranchesLoading(false);
+      }, 0);
+      return () => clearTimeout(resetTimer);
+    }
+
+    const key = `${repoInfo.owner}/${repoInfo.repo}`;
+    if (key === lastBranchFetchKeyRef.current) return;
+
+    const timer = setTimeout(() => {
+      lastBranchFetchKeyRef.current = key;
+      branchFetchControllerRef.current?.abort();
+      const controller = new AbortController();
+      branchFetchControllerRef.current = controller;
+
+      setBranchesLoading(true);
+      setBranches([]);
+      setSelectedBranch('');
+      setDefaultBranch('');
+
+      (async () => {
+        try {
+          const [branchList, meta] = await Promise.all([
+            fetchBranches(repoInfo.owner, repoInfo.repo, effectiveToken, controller.signal),
+            getRepoMeta(repoInfo.owner, repoInfo.repo, effectiveToken, controller.signal),
+          ]);
+          if (controller.signal.aborted) return;
+          setBranches(branchList);
+          const resolvedDefault = meta?.defaultBranch;
+          if (resolvedDefault && branchList.some(b => b.name === resolvedDefault)) {
+            setSelectedBranch(resolvedDefault);
+            setDefaultBranch(resolvedDefault);
+          } else if (branchList.length > 0) {
+            setSelectedBranch(branchList[0].name);
+          }
+        } catch {
+          setBranches([]);
+          setSelectedBranch('');
+          setDefaultBranch('');
+        } finally {
+          if (!controller.signal.aborted) {
+            setBranchesLoading(false);
+          }
+        }
+      })();
+    }, 600);
+
+    return () => clearTimeout(timer);
+  }, [url, effectiveToken]);
 
   const handleConvert = async () => {
     if (!url) return;
@@ -122,7 +197,6 @@ function AppContent() {
 
     const controller = new AbortController();
     abortControllerRef.current = controller;
-    const effectiveToken = getEffectiveToken();
 
     setStatus('loading');
     setErrorMsg('');
@@ -135,7 +209,8 @@ function AppContent() {
         repoInfo.owner,
         repoInfo.repo,
         effectiveToken,
-        controller.signal
+        controller.signal,
+        selectedBranch || 'HEAD'
       );
 
       const rateLimit = getLastRateLimitInfo();
@@ -297,6 +372,11 @@ function AppContent() {
                     githubAuthConfigured={isGithubAuthConfigured()}
                     onGithubLogin={handleGithubLogin}
                     onGithubLogout={handleGithubLogout}
+                    branches={branches}
+                    selectedBranch={selectedBranch}
+                    setSelectedBranch={setSelectedBranch}
+                    branchesLoading={branchesLoading}
+                    defaultBranch={defaultBranch}
                   />
                 </div>
               </section>

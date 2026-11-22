@@ -1,7 +1,8 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Lock, Unlock, Shield, Loader2, AlertCircle, LogOut } from 'lucide-react';
+import { ArrowRight, Lock, Unlock, Shield, Loader2, AlertCircle, LogOut, GitBranch } from 'lucide-react';
 import { useTheme } from '../contexts/useTheme';
 import type { GithubAuthUser } from '../lib/githubAuth';
+import type { GithubBranch } from '../lib/github';
 
 const GithubIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"
@@ -24,12 +25,18 @@ interface ConversionInputProps {
   githubAuthConfigured?: boolean;
   onGithubLogin?: () => void;
   onGithubLogout?: () => void;
+  branches?: GithubBranch[];
+  selectedBranch?: string;
+  setSelectedBranch?: (v: string) => void;
+  branchesLoading?: boolean;
+  defaultBranch?: string;
 }
 
 export const ConversionInput = ({
   url, setUrl, isPrivate, setIsPrivate, token, setToken,
   status, errorMsg, progressMsg, progressPercent, warningMsg, onConvert, onCancel,
   githubUser, githubAuthConfigured, onGithubLogin, onGithubLogout,
+  branches, selectedBranch, setSelectedBranch, branchesLoading, defaultBranch,
 }: ConversionInputProps) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -146,6 +153,43 @@ export const ConversionInput = ({
           }
         </motion.button>
       </div>
+
+      {/* Branch picker — auto-shown once a valid repo URL resolves branches */}
+      <AnimatePresence>
+        {(branchesLoading || (branches && branches.length > 0)) && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-center gap-3 px-4 py-2.5 rounded-2xl"
+            style={{
+              background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
+              border: isDark ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(0,0,0,0.08)',
+            }}
+          >
+            <GitBranch className="w-4 h-4 text-purple-400/60 flex-shrink-0" />
+            {branchesLoading ? (
+              <span className="flex items-center gap-2 text-sm" style={{ color: isDark ? 'rgba(240,240,245,0.5)' : 'rgba(0,0,0,0.5)' }}>
+                <Loader2 className="w-3.5 h-3.5 animate-spin" /> Loading branches...
+              </span>
+            ) : (
+              <select
+                value={selectedBranch}
+                onChange={e => setSelectedBranch?.(e.target.value)}
+                disabled={status === 'loading'}
+                className="flex-1 bg-transparent outline-none text-sm"
+                style={{ color: isDark ? 'rgba(240,240,245,0.9)' : '#0a0814' }}
+              >
+                {branches?.map(b => (
+                  <option key={b.name} value={b.name} style={{ color: '#0a0814' }}>
+                    {b.name}{b.name === defaultBranch ? ' (default)' : ''}
+                  </option>
+                ))}
+              </select>
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Controls row */}
       <div className="flex items-center justify-between px-1 flex-wrap gap-2">

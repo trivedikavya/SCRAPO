@@ -53,6 +53,13 @@ export interface RateLimitInfo {
   reset: number;
 }
 
+/**
+ * A single branch entry from the GitHub Branches API.
+ */
+export interface GithubBranch {
+  name: string;
+}
+
 // ============================================================================
 // URL Parsing
 // ============================================================================
@@ -217,9 +224,10 @@ function buildGithubErrorMessage(
 /**
  * Looks up a repository's default branch and whether it has any commits yet.
  * Used as a fallback when the `HEAD` ref fails to resolve a tree (e.g. for
- * edge cases around empty or newly created repositories).
+ * edge cases around empty or newly created repositories), and exported so
+ * the UI can pre-select the default branch in the branch-picker dropdown.
  */
-async function getRepoMeta(
+export async function getRepoMeta(
   owner: string,
   repo: string,
   token?: string,
@@ -245,14 +253,20 @@ async function getRepoMeta(
  * 
  * Uses the GitHub Trees API with recursive=1 to get all files in a single call.
  * Automatically filters out non-file entries and applies file exclusion rules.
- * If the default `HEAD` ref fails to resolve (e.g. unusual default branch
- * setups), falls back to looking up and retrying with the repo's actual
- * default branch, and gives a clear message for genuinely empty repositories.
+ * If no specific `ref` is requested (i.e. the default `HEAD`) and it fails to
+ * resolve (e.g. unusual default branch setups), falls back to looking up and
+ * retrying with the repo's actual default branch, and gives a clear message
+ * for genuinely empty repositories. If the caller explicitly requested a
+ * specific branch/tag/SHA via `ref` and it doesn't resolve, that fallback is
+ * skipped in favor of a clear "branch not found" error instead of silently
+ * substituting a different branch than the one requested.
  * 
  * @param owner - Repository owner (username or organization)
  * @param repo - Repository name
  * @param token - Optional GitHub Personal Access Token for private repos
  * @param signal - Optional AbortSignal to support user-initiated cancellation
+ * @param ref - Branch, tag, or commit SHA to read from. Defaults to `'HEAD'`
+ *   (the repository's default branch).
  * @returns Promise resolving to array of filtered file entries
  * @throws Error if API request fails
  */
@@ -260,27 +274,33 @@ export async function fetchFileTree(
   owner: string,
   repo: string,
   token?: string,
-  signal?: AbortSignal
+  signal?: AbortSignal,
+  ref: string = 'HEAD'
 ): Promise<GithubFile[]> {
   const headers = buildHeaders(token);
 
-  const requestTree = (ref: string) =>
+  const requestTree = (r: string) =>
     fetchWithTimeout(
-      `https://api.github.com/repos/${owner}/${repo}/git/trees/${ref}?recursive=1`,
+      `https://api.github.com/repos/${owner}/${repo}/git/trees/${r}?recursive=1`,
       { headers },
       TREE_TIMEOUT_MS,
       signal
     );
 
-  let response = await requestTree('HEAD');
+  let response = await requestTree(ref);
 
   if (!response.ok && response.status === 404) {
     const meta = await getRepoMeta(owner, repo, token, signal);
     if (meta?.isEmpty) {
       throw new Error('This repository appears to be empty (no commits yet), so there is nothing to convert.');
     }
-    if (meta?.defaultBranch) {
+    if (ref === 'HEAD' && meta?.defaultBranch) {
+      // Only HEAD gets the "try the actual default branch" fallback - an
+      // explicitly user-chosen ref that 404s should surface as a clear
+      // error below instead of silently substituting a different branch.
       response = await requestTree(meta.defaultBranch);
+    } else if (ref !== 'HEAD') {
+      throw new Error(`Branch "${ref}" was not found in this repository.`);
     }
   }
 
@@ -299,6 +319,46 @@ export async function fetchFileTree(
     if (file.type !== 'blob') return false;
     return shouldIncludeFile(file);
   });
+}
+
+// ============================================================================
+// Branch Listing
+// ============================================================================
+
+/**
+ * Fetches up to 100 branches for a repository, used to populate the
+ * branch-picker dropdown. Repositories with more than 100 branches will only
+ * show the first page - acceptable for v1 since the vast majority of repos
+ * have far fewer branches than that.
+ * 
+ * @param owner - Repository owner
+ * @param repo - Repository name
+ * @param token - Optional GitHub Personal Access Token
+ * @param signal - Optional AbortSignal
+ * @returns Promise resolving to an array of branch names
+ */
+export async function fetchBranches(
+  owner: string,
+  repo: string,
+  token?: string,
+  signal?: AbortSignal
+): Promise<GithubBranch[]> {
+  const response = await fetchWithTimeout(
+    `https://api.github.com/repos/${owner}/${repo}/branches?per_page=100`,
+    { headers: buildHeaders(token) },
+    TREE_TIMEOUT_MS,
+    signal
+  );
+
+  updateRateLimitInfo(response);
+
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(buildGithubErrorMessage(response, errorData, !!token));
+  }
+
+  const data = (await response.json()) as Array<{ name: string }>;
+  return data.map(b => ({ name: b.name }));
 }
 
 // ============================================================================
