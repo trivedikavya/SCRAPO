@@ -181,6 +181,20 @@ async function fetchWithTimeout(
 }
 
 /**
+ * Thrown specifically when a GitHub API response indicates the rate limit
+ * has been fully exhausted (403 with `x-ratelimit-remaining: 0`), as
+ * distinct from other failures (invalid token, repo not found, etc.). Lets
+ * the UI reliably show a "Sign in with GitHub" call-to-action exactly when
+ * it's actually relevant, instead of guessing based on error message text.
+ */
+export class GithubRateLimitError extends Error {}
+
+/** Whether a response represents a fully-exhausted rate limit (403, 0 remaining). */
+function isRateLimitResponse(response: Response): boolean {
+  return response.status === 403 && response.headers.get('x-ratelimit-remaining') === '0';
+}
+
+/**
  * Builds a human-readable error message for a failed GitHub API response,
  * distinguishing invalid/expired tokens, rate limiting, and missing repos
  * instead of surfacing a generic failure.
@@ -308,7 +322,8 @@ export async function fetchFileTree(
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(buildGithubErrorMessage(response, errorData, !!token));
+    const message = buildGithubErrorMessage(response, errorData, !!token);
+    throw isRateLimitResponse(response) ? new GithubRateLimitError(message) : new Error(message);
   }
 
   const data = await response.json();
@@ -354,7 +369,8 @@ export async function fetchBranches(
 
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
-    throw new Error(buildGithubErrorMessage(response, errorData, !!token));
+    const message = buildGithubErrorMessage(response, errorData, !!token);
+    throw isRateLimitResponse(response) ? new GithubRateLimitError(message) : new Error(message);
   }
 
   const data = (await response.json()) as Array<{ name: string }>;

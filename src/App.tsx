@@ -8,6 +8,7 @@ import {
   fetchBranches,
   getRepoMeta,
   getLastRateLimitInfo,
+  GithubRateLimitError,
   type GithubBranch,
 } from './lib/github';
 import {
@@ -43,6 +44,7 @@ function AppContent() {
   const [outputText, setOutputText] = useState('');
   const [repoName, setRepoName] = useState('');
   const [rateLimitWarning, setRateLimitWarning] = useState('');
+  const [isRateLimitError, setIsRateLimitError] = useState(false);
   const [githubToken, setGithubToken] = useState<string | null>(null);
   const [githubUser, setGithubUser] = useState<GithubAuthUser | null>(null);
   const [branches, setBranches] = useState<GithubBranch[]>([]);
@@ -201,6 +203,7 @@ function AppContent() {
     setStatus('loading');
     setErrorMsg('');
     setRateLimitWarning('');
+    setIsRateLimitError(false);
     setProgressPercent(0);
     setProgressMsg('Fetching file tree...');
 
@@ -256,6 +259,9 @@ function AppContent() {
         setErrorMsg('Conversion cancelled.');
         setStatus('idle');
         return;
+      }
+      if (err instanceof GithubRateLimitError) {
+        setIsRateLimitError(true);
       }
       const message = err instanceof Error ? err.message : 'Could not access repo. Check URL or token.';
       setErrorMsg(message);
@@ -366,6 +372,7 @@ function AppContent() {
                     status={status} errorMsg={errorMsg}
                     progressMsg={progressMsg} progressPercent={progressPercent}
                     warningMsg={rateLimitWarning}
+                    isRateLimitError={isRateLimitError}
                     onConvert={handleConvert}
                     onCancel={handleCancel}
                     githubUser={githubUser}

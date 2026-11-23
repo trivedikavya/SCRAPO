@@ -19,6 +19,7 @@ interface ConversionInputProps {
   status: 'idle' | 'loading' | 'success' | 'error';
   errorMsg: string; progressMsg: string; progressPercent: number;
   warningMsg?: string;
+  isRateLimitError?: boolean;
   onConvert: () => void;
   onCancel?: () => void;
   githubUser?: GithubAuthUser | null;
@@ -34,12 +35,33 @@ interface ConversionInputProps {
 
 export const ConversionInput = ({
   url, setUrl, isPrivate, setIsPrivate, token, setToken,
-  status, errorMsg, progressMsg, progressPercent, warningMsg, onConvert, onCancel,
+  status, errorMsg, progressMsg, progressPercent, warningMsg, isRateLimitError, onConvert, onCancel,
   githubUser, githubAuthConfigured, onGithubLogin, onGithubLogout,
   branches, selectedBranch, setSelectedBranch, branchesLoading, defaultBranch,
 }: ConversionInputProps) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
+
+  // Reactive "Sign in with GitHub" CTA - only ever shown inside the
+  // rate-limit warning/error banners, never as a persistent standalone
+  // button. Lets anonymous users use the tool freely and only nudges them
+  // to sign in exactly when the rate limit is the actual blocker.
+  const showSignInCta = githubAuthConfigured && !githubUser && onGithubLogin;
+  const signInCta = showSignInCta ? (
+    <motion.button
+      onClick={onGithubLogin}
+      whileHover={{ scale: 1.04 }}
+      whileTap={{ scale: 0.96 }}
+      className="inline-flex items-center gap-1.5 mt-2 px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors"
+      style={{
+        background: 'linear-gradient(135deg, #7c3aed, #2563eb)',
+        color: '#fff',
+      }}
+    >
+      <GithubIcon className="w-3.5 h-3.5" />
+      Sign in with GitHub for more requests
+    </motion.button>
+  ) : null;
 
   return (
     <motion.div
@@ -59,7 +81,10 @@ export const ConversionInput = ({
             style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)' }}
           >
             <AlertCircle className="w-4 h-4 text-red-400 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-red-300">{errorMsg}</p>
+            <div>
+              <p className="text-sm text-red-300">{errorMsg}</p>
+              {isRateLimitError && signInCta}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -75,7 +100,10 @@ export const ConversionInput = ({
             style={{ background: 'rgba(234,179,8,0.1)', border: '1px solid rgba(234,179,8,0.25)' }}
           >
             <AlertCircle className="w-4 h-4 text-yellow-400 flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-yellow-300">{warningMsg}</p>
+            <div>
+              <p className="text-sm text-yellow-300">{warningMsg}</p>
+              {signInCta}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -209,42 +237,28 @@ export const ConversionInput = ({
             Private Repository
           </motion.button>
 
-          {/* GitHub sign-in: optional rate-limit boost (60/hr -> 5,000/hr) without pasting a token */}
-          {githubAuthConfigured && (
-            githubUser ? (
-              <motion.button
-                onClick={onGithubLogout}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                title="Signed in via GitHub (higher rate limit active). Click to sign out."
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
-                style={{
-                  background: 'rgba(34,197,94,0.12)',
-                  border: '1px solid rgba(34,197,94,0.3)',
-                  color: '#22c55e',
-                }}
-              >
-                <img src={githubUser.avatarUrl} alt="" className="w-3.5 h-3.5 rounded-full" />
-                {githubUser.login}
-                <LogOut className="w-3 h-3 opacity-60" />
-              </motion.button>
-            ) : (
-              <motion.button
-                onClick={onGithubLogin}
-                whileHover={{ scale: 1.04 }}
-                whileTap={{ scale: 0.96 }}
-                title="Sign in with GitHub to raise the API rate limit to 5,000 requests/hour"
-                className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
-                style={{
-                  background: isDark ? 'rgba(255,255,255,0.04)' : 'rgba(0,0,0,0.04)',
-                  border: isDark ? '1px solid rgba(255,255,255,0.07)' : '1px solid rgba(0,0,0,0.08)',
-                  color: isDark ? 'rgba(240,240,245,0.45)' : 'rgba(0,0,0,0.5)',
-                }}
-              >
-                <GithubIcon className="w-3.5 h-3.5" />
-                Sign in with GitHub
-              </motion.button>
-            )
+          {/* Signed-in-via-GitHub status badge. The invitation to sign in is
+              purely reactive (shown only inside the rate-limit banners
+              above via <SignInCta />) - this badge only appears once
+              someone has actually signed in, as a persistent status + a way
+              to sign back out. */}
+          {githubAuthConfigured && githubUser && (
+            <motion.button
+              onClick={onGithubLogout}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              title="Signed in via GitHub (higher rate limit active). Click to sign out."
+              className="flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-medium transition-colors"
+              style={{
+                background: 'rgba(34,197,94,0.12)',
+                border: '1px solid rgba(34,197,94,0.3)',
+                color: '#22c55e',
+              }}
+            >
+              <img src={githubUser.avatarUrl} alt="" className="w-3.5 h-3.5 rounded-full" />
+              {githubUser.login}
+              <LogOut className="w-3 h-3 opacity-60" />
+            </motion.button>
           )}
         </div>
 
