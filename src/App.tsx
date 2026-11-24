@@ -470,7 +470,7 @@ function AppContent() {
                   className="text-base md:text-lg max-w-lg mb-10 leading-relaxed"
                   style={{ color: isDark ? 'rgba(240,240,245,0.5)' : 'rgba(0,0,0,0.55)' }}
                 >
-                  Convert any GitHub repository into an AI ready TXT file instantly. Public &amp; private repos, smart filtering, one click export.
+                  Convert any GitHub repository into an AI Bundle instantly. Public &amp; private repos, smart filtering, one click export.
                 </motion.p>
 
                 {/* Input */}
