@@ -1,0 +1,42 @@
+{
+  "name": "scrapo",
+  "version": "0.1.0",
+  "description": "Convert any GitHub repository into a single AI-ready text file, right from your terminal.",
+  "type": "module",
+  "bin": {
+    "scrapo": "./bin/scrapo.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/trivedikavya/Repotext.git",
+    "directory": "cli"
+  },
+  "keywords": [
+    "github",
+    "cli",
+    "ai",
+    "llm",
+    "repo-to-text",
+    "context"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "tsx src/index.ts"
+  },
+  "dependencies": {
+    "@clack/prompts": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.12.3",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.2"
+  }
+}

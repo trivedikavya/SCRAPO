@@ -28,6 +28,7 @@ Scrapo has been crafted with a premium developer SaaS layout inspired by modern 
 -  **Real-time Pipeline Visualization**: Dynamic conversion indicator showing filenames and percentage completion step-by-step.
 -  **Multi-format Exports**: Single-click downloads for raw `.txt` or monospace formatted `.pdf` copies.
 -  **Integrated Code Preview**: Inspect the aggregated structure directly from the browser in a monospace preview.
+-  **CLI** *(new)*: `npx scrapo` converts a repo straight from your terminal - no browser needed. See [cli/README.md](./cli/README.md).
 
 ---
 

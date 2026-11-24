@@ -384,9 +384,13 @@ export async function fetchBranches(
 // ============================================================================
 
 /**
- * Binary file extensions to exclude
+ * Binary file extensions to exclude. Includes common image/font/media/
+ * archive formats, lockfiles, minified/compiled output, plus ML model
+ * weights and database/data files that are common in data-science repos
+ * (.joblib, .pkl, .pt, .pth, .h5, .onnx, .sqlite, .db, .parquet) - these
+ * are large, binary, and useless as LLM context just like images are.
  */
-const SKIP_EXT = /\.(png|jpg|jpeg|gif|ico|svg|webp|woff|woff2|ttf|eot|mp4|mp3|wav|avi|pdf|zip|gz|tar|7z|lock|min\.js|min\.css|pyc|class|o|exe|dll|so)$/i;
+const SKIP_EXT = /\.(png|jpg|jpeg|gif|ico|svg|webp|bmp|tiff|woff|woff2|ttf|eot|mp4|mp3|wav|avi|pdf|zip|gz|tar|7z|lock|min\.js|min\.css|pyc|class|o|exe|dll|so|joblib|pkl|pt|pth|h5|onnx|sqlite|sqlite3|db|parquet|bin|dat)$/i;
 
 /**
  * Directory names to exclude
@@ -401,7 +405,12 @@ const SKIP_DIRS = [
   '.next',
   'out',
   '.cache',
-  'vendor'
+  'vendor',
+  '.venv',
+  'venv',
+  '.pytest_cache',
+  '.mypy_cache',
+  '.ruff_cache',
 ];
 
 /**
