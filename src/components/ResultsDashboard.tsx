@@ -1,8 +1,10 @@
 import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Download, FileText, ChevronRight, ChevronDown, File, Folder, Copy, Check, Loader2 } from 'lucide-react';
+import { ArrowLeft, Download, FileText, ChevronRight, ChevronDown, File, Folder, Copy, Check, Loader2, Bot } from 'lucide-react';
 import { useTheme } from '../contexts/useTheme';
 import { Toast, type ToastData } from './Toast';
+import { parseFilePaths, buildTree, extractFileContent, type TreeNode } from '../lib/outputParser';
+import { generateAgentsMd } from '../lib/agentsGenerator';
 
 interface Props {
   repoName: string;
@@ -11,42 +13,6 @@ interface Props {
   onClose: () => void;
   onDownloadTxt: () => void;
   onDownloadPdf: () => void;
-}
-
-// ── Parse output text into file paths ─────────────────────────────────────
-function parseFilePaths(text: string): string[] {
-  const lines = text.split('\n');
-  const paths: string[] = [];
-  for (let i = 1; i < lines.length; i++) {
-    const l = lines[i];
-    if (l.length > 0 && !l.startsWith('    ') && !l.startsWith('\t')) {
-      paths.push(l.trim());
-    }
-  }
-  return paths;
-}
-
-// ── Build tree from flat paths ─────────────────────────────────────────────
-interface TreeNode { name: string; path: string; isFile: boolean; children: TreeNode[] }
-
-function buildTree(paths: string[]): TreeNode[] {
-  const root: TreeNode[] = [];
-  for (const p of paths) {
-    const parts = p.split('/');
-    let cur = root;
-    let built = '';
-    for (let i = 0; i < parts.length; i++) {
-      built = built ? built + '/' + parts[i] : parts[i];
-      const isFile = i === parts.length - 1;
-      let node = cur.find(n => n.name === parts[i]);
-      if (!node) {
-        node = { name: parts[i], path: built, isFile, children: [] };
-        cur.push(node);
-      }
-      cur = node.children;
-    }
-  }
-  return root;
 }
 
 // ── File Tree Node ─────────────────────────────────────────────────────────
@@ -123,18 +89,20 @@ export const ResultsDashboard = ({
   // Extract content for selected file
   const previewContent = useMemo(() => {
     if (!selectedFile) return outputText.slice(0, 8000);
-    const lines = outputText.split('\n');
-    let collecting = false;
-    const out: string[] = [];
-    for (const line of lines) {
-      if (line.trim() === selectedFile) { collecting = true; continue; }
-      if (collecting) {
-        if (line.length > 0 && !line.startsWith('    ') && !line.startsWith('\t')) break;
-        out.push(line.startsWith('    ') ? line.slice(4) : line);
-      }
-    }
-    return out.join('\n') || '(empty file)';
+    return extractFileContent(outputText, selectedFile) || '(empty file)';
   }, [selectedFile, outputText]);
+
+  const handleDownloadAgentsMd = () => {
+    const content = generateAgentsMd(outputText, repoName);
+    const blob = new Blob([content], { type: 'text/markdown' });
+    const blobUrl = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = 'AGENTS.md';
+    a.click();
+    URL.revokeObjectURL(blobUrl);
+    setToast({ message: 'AGENTS.md downloaded', type: 'success' });
+  };
 
   return (
     <motion.div
@@ -208,6 +176,21 @@ export const ResultsDashboard = ({
                 : <Copy className="w-4 h-4" />
             }
             Copy
+          </motion.button>
+          <motion.button
+            onClick={handleDownloadAgentsMd}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            title="Download a deterministic AGENTS.md brief for AI coding agents (Cursor, Claude Code, Copilot) - zero API cost"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium"
+            style={{
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: isDark ? 'rgba(240,240,245,0.8)' : '#0a0814',
+            }}
+          >
+            <Bot className="w-4 h-4" />
+            AGENTS.md
           </motion.button>
           <motion.button
             onClick={onDownloadTxt}
