@@ -1,10 +1,11 @@
 import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Download, FileText, ChevronRight, ChevronDown, File, Folder, Copy, Check, Loader2, Bot } from 'lucide-react';
+import { ArrowLeft, Download, FileText, ChevronRight, ChevronDown, File, Folder, Copy, Check, Loader2, Bot, Workflow, AlignLeft } from 'lucide-react';
 import { useTheme } from '../contexts/useTheme';
 import { Toast, type ToastData } from './Toast';
 import { parseFilePaths, buildTree, extractFileContent, type TreeNode } from '../lib/outputParser';
 import { generateAgentsMd } from '../lib/agentsGenerator';
+import { FileTreeDiagram } from './FileTreeDiagram';
 
 interface Props {
   repoName: string;
@@ -61,6 +62,10 @@ export const ResultsDashboard = ({
   const [selectedFile, setSelectedFile] = useState('');
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'done'>('idle');
   const [toast, setToast] = useState<ToastData | null>(null);
+  // The diagram is only computed/mounted when this tab is active, so
+  // switching to it is what actually triggers its (re)generation - it's
+  // never built eagerly alongside the code preview.
+  const [activeTab, setActiveTab] = useState<'preview' | 'diagram'>('preview');
 
   // Auto-dismiss the toast after a couple seconds.
   useEffect(() => {
@@ -193,6 +198,21 @@ export const ResultsDashboard = ({
             AGENTS.md
           </motion.button>
           <motion.button
+            onClick={() => setActiveTab(t => t === 'diagram' ? 'preview' : 'diagram')}
+            whileHover={{ scale: 1.04 }}
+            whileTap={{ scale: 0.96 }}
+            title="Visual folder/file tree diagram"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-colors"
+            style={{
+              background: activeTab === 'diagram' ? 'rgba(124,58,237,0.18)' : 'rgba(255,255,255,0.06)',
+              border: activeTab === 'diagram' ? '1px solid rgba(124,58,237,0.4)' : '1px solid rgba(255,255,255,0.1)',
+              color: activeTab === 'diagram' ? '#a78bfa' : (isDark ? 'rgba(240,240,245,0.8)' : '#0a0814'),
+            }}
+          >
+            <Workflow className="w-4 h-4" />
+            Diagram
+          </motion.button>
+          <motion.button
             onClick={onDownloadTxt}
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
@@ -248,8 +268,8 @@ export const ResultsDashboard = ({
           )}
         </div>
 
-        {/* Code preview */}
-        <div className="flex-1 overflow-y-auto p-6">
+        {/* Code preview / Diagram */}
+        <div className={activeTab === 'diagram' ? 'flex-1 min-h-0' : 'flex-1 overflow-y-auto p-6'}>
           {tree.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-full text-center gap-2 px-6">
               <File className="w-8 h-8 opacity-30" />
@@ -260,8 +280,19 @@ export const ResultsDashboard = ({
                 Every file in this repository was excluded by the smart filtering rules (binaries, lockfiles, build output, etc.), so there's nothing to preview or download.
               </p>
             </div>
+          ) : activeTab === 'diagram' ? (
+            <FileTreeDiagram
+              tree={tree}
+              repoName={repoName}
+              isDark={isDark}
+              onSelectFile={(path) => { setSelectedFile(path); setActiveTab('preview'); }}
+            />
           ) : (
             <>
+              <div className="flex items-center gap-2 mb-4" style={{ color: isDark ? 'rgba(240,240,245,0.3)' : 'rgba(0,0,0,0.35)' }}>
+                <AlignLeft className="w-3.5 h-3.5" />
+                <span className="text-[11px] font-semibold uppercase tracking-widest">Code Preview</span>
+              </div>
               {selectedFile && (
                 <div className="flex items-center gap-2 mb-4">
                   <File className="w-4 h-4 text-purple-400/60" />
