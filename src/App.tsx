@@ -46,6 +46,7 @@ import {
   startGithubLogin,
   type GithubAuthUser,
 } from './lib/githubAuth';
+import { isPathExcluded } from './lib/outputParser';
 
 import { ThemeProvider } from './contexts/ThemeContext';
 import { useTheme } from './contexts/useTheme';
@@ -54,6 +55,7 @@ import { Navbar } from './components/Navbar';
 import { HeroParticleOrb } from './components/HeroParticleOrb';
 import { TextRepel } from './components/TextRepel';
 import { ConversionInput } from './components/ConversionInput';
+import { TreeSelectorModal } from './components/TreeSelectorModal';
 import { VelocityMarquee } from './components/VelocityMarquee';
 import { SpotlightFeatureGrid } from './components/SpotlightFeatureGrid';
 import { ResultsDashboard } from './components/ResultsDashboard';
@@ -79,6 +81,12 @@ function AppContent() {
   const [selectedBranch, setSelectedBranch] = useState('');
   const [defaultBranch, setDefaultBranch] = useState('');
   const [branchesLoading, setBranchesLoading] = useState(false);
+  // Holds the fetched file tree while the TreeSelectorModal is open, waiting
+  // for the user to confirm which files/folders to include before any file
+  // *content* gets fetched.
+  const [treeSelectorOpen, setTreeSelectorOpen] = useState(false);
+  const [pendingFiles, setPendingFiles] = useState<GithubFile[]>([]);
+  const [pendingRepoInfo, setPendingRepoInfo] = useState<{ owner: string; repo: string } | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const branchFetchControllerRef = useRef<AbortController | null>(null);
   const lastBranchFetchKeyRef = useRef<string | null>(null);
@@ -266,12 +274,46 @@ function AppContent() {
         setLargeRepoWarning("GitHub truncated this repository's file list (it's extremely large) - not all files could be included.");
       }
 
-      // Fetch file contents with bounded concurrency (several files at once
-      // instead of strictly one-by-one) - meaningfully faster for repos with
-      // many files, while staying well within GitHub's abuse-detection
-      // thresholds for rapid requests. Results are collected into an
-      // index-aligned array so the final output stays in the same file
-      // order regardless of which completes first.
+      // Pause here rather than immediately fetching file *content*: the
+      // TreeSelectorModal lets the user exclude files/folders they don't
+      // want first, so excluded files are never fetched at all (saves both
+      // API calls and time) instead of being fetched and then discarded.
+      setPendingFiles(files);
+      setPendingRepoInfo(repoInfo);
+      setProgressMsg('');
+      setProgressPercent(0);
+      setTreeSelectorOpen(true);
+    } catch (err: unknown) {
+      if (isAbortError(err)) {
+        setErrorMsg('Conversion cancelled.');
+        setStatus('idle');
+        return;
+      }
+      if (err instanceof GithubRateLimitError) {
+        setIsRateLimitError(true);
+      }
+      const message = err instanceof Error ? err.message : 'Could not access repo. Check URL or token.';
+      setErrorMsg(message);
+      setStatus('error');
+      abortControllerRef.current = null;
+    }
+  };
+
+  /** Called when the user confirms their selection in the TreeSelectorModal. */
+  const handleTreeSelectorConfirm = async (excludedPaths: Set<string>) => {
+    setTreeSelectorOpen(false);
+    const repoInfo = pendingRepoInfo;
+    const controller = abortControllerRef.current;
+    if (!repoInfo || !controller) return;
+
+    const files = pendingFiles.filter(f => !isPathExcluded(f.path, excludedPaths));
+    setProgressMsg('Fetching files...');
+
+    try {
+      // Same bounded-concurrency fetch as before - 5 files at once instead
+      // of strictly one-by-one, results collected into an index-aligned
+      // array so output order stays consistent regardless of completion
+      // order.
       const contents: (string | null)[] = new Array(files.length).fill(null);
       let completedCount = 0;
 
@@ -324,7 +366,19 @@ function AppContent() {
       setStatus('error');
     } finally {
       abortControllerRef.current = null;
+      setPendingFiles([]);
+      setPendingRepoInfo(null);
     }
+  };
+
+  /** Called when the user cancels out of the TreeSelectorModal entirely. */
+  const handleTreeSelectorCancel = () => {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    setTreeSelectorOpen(false);
+    setPendingFiles([]);
+    setPendingRepoInfo(null);
+    setStatus('idle');
   };
 
   const downloadTxt = () => {
@@ -457,6 +511,15 @@ function AppContent() {
           )}
         </AnimatePresence>
       </div>
+
+      <TreeSelectorModal
+        isOpen={treeSelectorOpen}
+        filePaths={pendingFiles.map(f => f.path)}
+        repoName={pendingRepoInfo?.repo ?? ''}
+        isDark={isDark}
+        onConfirm={handleTreeSelectorConfirm}
+        onCancel={handleTreeSelectorCancel}
+      />
     </div>
   );
 }

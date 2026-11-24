@@ -92,3 +92,30 @@ export function findFileByName(paths: string[], names: string[]): string | null 
     .sort((a, b) => a.split('/').length - b.split('/').length);
   return candidates[0] ?? null;
 }
+
+// ============================================================================
+// Pre-conversion file/folder exclusion (used by TreeSelectorModal)
+// ============================================================================
+
+/**
+ * Whether a given file path should be excluded, given a set of explicitly
+ * excluded node paths (which may be files OR folders). Excluding a folder
+ * cascades to everything inside it - a file is excluded if its own exact
+ * path is in the set, or if any of its ancestor folder paths are.
+ */
+export function isPathExcluded(path: string, excludedPaths: Set<string>): boolean {
+  if (excludedPaths.has(path)) return true;
+  const parts = path.split('/');
+  let built = '';
+  for (let i = 0; i < parts.length - 1; i++) {
+    built = built ? built + '/' + parts[i] : parts[i];
+    if (excludedPaths.has(built)) return true;
+  }
+  return false;
+}
+
+/** Counts how many file paths remain after applying the exclusion set. */
+export function countIncludedFiles(paths: string[], excludedPaths: Set<string>): number {
+  if (excludedPaths.size === 0) return paths.length;
+  return paths.filter(p => !isPathExcluded(p, excludedPaths)).length;
+}
