@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Download, FileText, ChevronRight, ChevronDown, File, Folder } from 'lucide-react';
+import { ArrowLeft, Download, FileText, ChevronRight, ChevronDown, File, Folder, Copy, Check, Loader2 } from 'lucide-react';
 import { useTheme } from '../contexts/useTheme';
+import { Toast, type ToastData } from './Toast';
 
 interface Props {
   repoName: string;
@@ -92,6 +93,29 @@ export const ResultsDashboard = ({
   const { theme } = useTheme();
   const isDark = theme === 'dark';
   const [selectedFile, setSelectedFile] = useState('');
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'done'>('idle');
+  const [toast, setToast] = useState<ToastData | null>(null);
+
+  // Auto-dismiss the toast after a couple seconds.
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 2500);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  const handleCopy = async () => {
+    setCopyState('copying');
+    try {
+      await navigator.clipboard.writeText(outputText);
+      setCopyState('done');
+      setToast({ message: 'Copied to clipboard', type: 'success' });
+    } catch {
+      setCopyState('idle');
+      setToast({ message: "Couldn't copy — try downloading instead", type: 'error' });
+      return;
+    }
+    setTimeout(() => setCopyState('idle'), 1500);
+  };
 
   const filePaths = useMemo(() => parseFilePaths(outputText), [outputText]);
   const tree = useMemo(() => buildTree(filePaths), [filePaths]);
@@ -164,6 +188,27 @@ export const ResultsDashboard = ({
 
         {/* Downloads */}
         <div className="flex items-center gap-2">
+          <motion.button
+            onClick={handleCopy}
+            disabled={copyState === 'copying'}
+            whileHover={{ scale: copyState === 'copying' ? 1 : 1.04 }}
+            whileTap={{ scale: copyState === 'copying' ? 1 : 0.96 }}
+            title="Copy entire output to clipboard"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium disabled:opacity-60"
+            style={{
+              background: 'rgba(255,255,255,0.06)',
+              border: '1px solid rgba(255,255,255,0.1)',
+              color: isDark ? 'rgba(240,240,245,0.8)' : '#0a0814',
+            }}
+          >
+            {copyState === 'copying'
+              ? <Loader2 className="w-4 h-4 animate-spin" />
+              : copyState === 'done'
+                ? <Check className="w-4 h-4 text-green-400" />
+                : <Copy className="w-4 h-4" />
+            }
+            Copy
+          </motion.button>
           <motion.button
             onClick={onDownloadTxt}
             whileHover={{ scale: 1.04 }}
@@ -276,6 +321,8 @@ export const ResultsDashboard = ({
           </div>
         ))}
       </div>
+
+      <Toast toast={toast} />
     </motion.div>
   );
 };

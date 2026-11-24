@@ -213,11 +213,13 @@ function buildGithubErrorMessage(
   if (status === 403) {
     const remaining = response.headers.get('x-ratelimit-remaining');
     if (remaining === '0') {
-      const reset = response.headers.get('x-ratelimit-reset');
-      const resetTime = reset ? new Date(Number(reset) * 1000).toLocaleTimeString() : 'shortly';
+      // Deliberately no exact request counts or reset timestamps here - just
+      // the plain fact plus the fix. The reactive "Sign in with GitHub"
+      // button (shown by the UI layer via GithubRateLimitError) covers the
+      // call to action; this text stays short and number-free.
       return hasToken
-        ? `GitHub API rate limit exceeded. It resets at ${resetTime}.`
-        : `GitHub API rate limit exceeded (60 requests/hour without authentication). Sign in with GitHub or add a Personal Access Token to raise this to 5,000/hour. Resets at ${resetTime}.`;
+        ? 'GitHub API rate limit exceeded. Please try again later.'
+        : 'GitHub API rate limit exceeded. Sign in with GitHub for more requests.';
     }
     return 'Access forbidden. Your token may not have permission to read this repository.';
   }

@@ -218,10 +218,10 @@ function AppContent() {
 
       const rateLimit = getLastRateLimitInfo();
       if (rateLimit && rateLimit.remaining <= 5) {
-        const resetTime = new Date(rateLimit.reset * 1000).toLocaleTimeString();
-        setRateLimitWarning(
-          `Heads up: only ${rateLimit.remaining}/${rateLimit.limit} GitHub API requests remaining (resets ${resetTime}).`
-        );
+        // Deliberately number-free - just the heads-up plus the fix. The
+        // reactive "Sign in with GitHub" CTA is rendered alongside this by
+        // ConversionInput whenever it's relevant.
+        setRateLimitWarning('You\'re running low on GitHub API requests.');
       }
 
       let combinedText = `${repoInfo.repo}\n`;
