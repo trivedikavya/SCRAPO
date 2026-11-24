@@ -8,9 +8,36 @@ import {
   fetchBranches,
   getRepoMeta,
   getLastRateLimitInfo,
+  wasTreeTruncated,
   GithubRateLimitError,
   type GithubBranch,
+  type GithubFile,
 } from './lib/github';
+
+/** Repos above this size get a non-blocking "this is a large repo" heads-up. */
+const LARGE_REPO_WARNING_THRESHOLD_KB = 20_000; // ~20MB
+/** Files fetched simultaneously during conversion (speeds up large repos). */
+const FETCH_CONCURRENCY = 5;
+
+/**
+ * Runs `worker` over `items` with at most `concurrency` running at once,
+ * instead of one-at-a-time. A small hand-rolled pool rather than a
+ * dependency like `p-limit` - keeps bundle size down for ~15 lines of logic.
+ */
+async function runWithConcurrency<T>(
+  items: T[],
+  concurrency: number,
+  worker: (item: T, index: number) => Promise<void>
+): Promise<void> {
+  let nextIndex = 0;
+  const runners = Array.from({ length: Math.min(concurrency, items.length) }, async () => {
+    while (nextIndex < items.length) {
+      const i = nextIndex++;
+      await worker(items[i], i);
+    }
+  });
+  await Promise.all(runners);
+}
 import {
   completeGithubLoginFromUrl,
   isGithubAuthConfigured,
@@ -45,6 +72,7 @@ function AppContent() {
   const [repoName, setRepoName] = useState('');
   const [rateLimitWarning, setRateLimitWarning] = useState('');
   const [isRateLimitError, setIsRateLimitError] = useState(false);
+  const [largeRepoWarning, setLargeRepoWarning] = useState('');
   const [githubToken, setGithubToken] = useState<string | null>(null);
   const [githubUser, setGithubUser] = useState<GithubAuthUser | null>(null);
   const [branches, setBranches] = useState<GithubBranch[]>([]);
@@ -135,6 +163,7 @@ function AppContent() {
         setSelectedBranch('');
         setDefaultBranch('');
         setBranchesLoading(false);
+        setLargeRepoWarning('');
       }, 0);
       return () => clearTimeout(resetTimer);
     }
@@ -152,6 +181,7 @@ function AppContent() {
       setBranches([]);
       setSelectedBranch('');
       setDefaultBranch('');
+      setLargeRepoWarning('');
 
       (async () => {
         try {
@@ -167,6 +197,12 @@ function AppContent() {
             setDefaultBranch(resolvedDefault);
           } else if (branchList.length > 0) {
             setSelectedBranch(branchList[0].name);
+          }
+          // Pre-flight heads-up, shown as soon as we know the repo size -
+          // before the user even clicks Convert. Non-blocking by design.
+          if (meta && meta.sizeKb >= LARGE_REPO_WARNING_THRESHOLD_KB) {
+            const approxMb = Math.round(meta.sizeKb / 1024);
+            setLargeRepoWarning(`This is a large repository (~${approxMb}MB) - conversion may take a while.`);
           }
         } catch {
           setBranches([]);
@@ -224,14 +260,22 @@ function AppContent() {
         setRateLimitWarning('You\'re running low on GitHub API requests.');
       }
 
-      let combinedText = `${repoInfo.repo}\n`;
-      let totalLines = 0;
-      let totalSize = 0;
+      // GitHub truncates extremely large trees instead of erroring - surface
+      // that so the result doesn't silently look complete when it isn't.
+      if (wasTreeTruncated()) {
+        setLargeRepoWarning("GitHub truncated this repository's file list (it's extremely large) - not all files could be included.");
+      }
 
-      for (let i = 0; i < files.length; i++) {
-        const file = files[i];
-        setProgressMsg(`${i + 1} / ${files.length} — ${file.path}`);
-        setProgressPercent(Math.round((i / files.length) * 100));
+      // Fetch file contents with bounded concurrency (several files at once
+      // instead of strictly one-by-one) - meaningfully faster for repos with
+      // many files, while staying well within GitHub's abuse-detection
+      // thresholds for rapid requests. Results are collected into an
+      // index-aligned array so the final output stays in the same file
+      // order regardless of which completes first.
+      const contents: (string | null)[] = new Array(files.length).fill(null);
+      let completedCount = 0;
+
+      await runWithConcurrency(files, FETCH_CONCURRENCY, async (file: GithubFile, i: number) => {
         const content = await fetchFileContent(
           repoInfo.owner,
           repoInfo.repo,
@@ -239,8 +283,20 @@ function AppContent() {
           effectiveToken,
           controller.signal
         );
+        contents[i] = content;
+        completedCount++;
+        setProgressMsg(`${completedCount} / ${files.length} — ${file.path}`);
+        setProgressPercent(Math.round((completedCount / files.length) * 100));
+      });
+
+      let combinedText = `${repoInfo.repo}\n`;
+      let totalLines = 0;
+      let totalSize = 0;
+
+      for (let i = 0; i < files.length; i++) {
+        const content = contents[i];
         if (content !== null) {
-          combinedText += `\n${file.path}\n`;
+          combinedText += `\n${files[i].path}\n`;
           const lines = content.split('\n');
           combinedText += lines.map(l => '    ' + l).join('\n') + '\n';
           totalLines += lines.length;
@@ -384,6 +440,7 @@ function AppContent() {
                     setSelectedBranch={setSelectedBranch}
                     branchesLoading={branchesLoading}
                     defaultBranch={defaultBranch}
+                    largeRepoWarning={largeRepoWarning}
                   />
                 </div>
               </section>

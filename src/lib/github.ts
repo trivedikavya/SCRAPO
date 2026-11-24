@@ -117,6 +117,20 @@ export function getLastRateLimitInfo(): RateLimitInfo | null {
   return lastRateLimitInfo;
 }
 
+/** Module-level flag: was the most recent `fetchFileTree` call's response truncated by GitHub? */
+let lastTreeTruncated = false;
+
+/**
+ * Whether the most recent `fetchFileTree` call returned a truncated file
+ * list (GitHub does this for extremely large repos - 100,000+ entries, or
+ * a tree payload over ~7MB - instead of erroring). Lets the UI warn that
+ * the conversion may be missing files, rather than silently appearing
+ * complete.
+ */
+export function wasTreeTruncated(): boolean {
+  return lastTreeTruncated;
+}
+
 function buildHeaders(token?: string): Record<string, string> {
   const headers: Record<string, string> = {
     'Accept': 'application/vnd.github+json',
@@ -238,17 +252,19 @@ function buildGithubErrorMessage(
 // ============================================================================
 
 /**
- * Looks up a repository's default branch and whether it has any commits yet.
- * Used as a fallback when the `HEAD` ref fails to resolve a tree (e.g. for
- * edge cases around empty or newly created repositories), and exported so
- * the UI can pre-select the default branch in the branch-picker dropdown.
+ * Looks up a repository's default branch, whether it has any commits yet,
+ * and its approximate size. Used as a fallback when the `HEAD` ref fails to
+ * resolve a tree (e.g. for edge cases around empty or newly created
+ * repositories), to pre-select the default branch in the branch-picker
+ * dropdown, and to surface a pre-flight "this is a large repo" warning
+ * before conversion even starts.
  */
 export async function getRepoMeta(
   owner: string,
   repo: string,
   token?: string,
   signal?: AbortSignal
-): Promise<{ defaultBranch: string; isEmpty: boolean } | null> {
+): Promise<{ defaultBranch: string; isEmpty: boolean; sizeKb: number } | null> {
   try {
     const response = await fetchWithTimeout(
       `https://api.github.com/repos/${owner}/${repo}`,
@@ -258,7 +274,11 @@ export async function getRepoMeta(
     );
     if (!response.ok) return null;
     const data = await response.json();
-    return { defaultBranch: data.default_branch, isEmpty: data.size === 0 };
+    // Note: GitHub's `size` field here is the whole repo's on-disk size in
+    // KB (including git history/objects), not just the files that would
+    // actually end up in the conversion - treat it as an approximation for
+    // the pre-flight warning, not an exact predictor of output size.
+    return { defaultBranch: data.default_branch, isEmpty: data.size === 0, sizeKb: data.size ?? 0 };
   } catch {
     return null;
   }
@@ -330,7 +350,12 @@ export async function fetchFileTree(
 
   const data = await response.json();
   const tree: GithubFile[] = data.tree || [];
-  
+  // GitHub truncates the tree response for extremely large repos (100,000+
+  // entries, or a tree payload over ~7MB) and sets `truncated: true` instead
+  // of erroring - tracked here so the UI can warn that the file list may be
+  // incomplete, rather than silently returning a partial result.
+  lastTreeTruncated = !!data.truncated;
+
   // Filter to include only blob (file) entries and apply exclusion rules
   return tree.filter(file => {
     if (file.type !== 'blob') return false;
@@ -452,8 +477,15 @@ export function shouldIncludeFile(file: GithubFile): boolean {
 /**
  * Fetches the content of a single file from a GitHub repository
  * 
- * Uses the GitHub Contents API to retrieve file content.
- * Content is returned as base64-encoded string and decoded to UTF-8 text.
+ * Uses the GitHub Contents API to retrieve file content. For files 1MB or
+ * smaller, GitHub inlines base64-encoded content directly in the response,
+ * which is decoded to UTF-8 text here. For files between 1MB-100MB, GitHub
+ * does NOT inline the content (the `content` field comes back empty) - in
+ * that case, this falls back to fetching the file's `download_url` directly
+ * (a raw.githubusercontent.com CDN link that's also included in the same
+ * response), instead of silently treating the file as unreadable. Files
+ * over 100MB aren't supported by this API at all and will still return
+ * `null`, same as before.
  * 
  * Individual file failures (404, timeout, decode errors) are swallowed and
  * return `null` so a single bad file doesn't abort the whole conversion.
@@ -486,12 +518,28 @@ export async function fetchFileContent(
     
     const data: FileContentResponse = await response.json();
     
-    if (!data.content) {
-      return null;
+    if (data.content) {
+      // Decode base64 content to UTF-8 text
+      return decodeBase64Utf8(data.content);
     }
-    
-    // Decode base64 content to UTF-8 text
-    return decodeBase64Utf8(data.content);
+
+    // Content is empty but the request succeeded: this is GitHub's behavior
+    // for files between 1MB-100MB (see docstring above). Fall back to the
+    // raw download_url instead of dropping the file entirely.
+    if (data.download_url) {
+      const rawResponse = await fetchWithTimeout(
+        data.download_url,
+        { headers: token ? { Authorization: `Bearer ${token}` } : {} },
+        FILE_TIMEOUT_MS,
+        signal
+      );
+      // This request goes to raw.githubusercontent.com, not api.github.com,
+      // so it doesn't consume/report the api.github.com rate limit.
+      if (!rawResponse.ok) return null;
+      return await rawResponse.text();
+    }
+
+    return null;
   } catch (error) {
     if (signal?.aborted) {
       // Propagate user-initiated cancellation so the conversion loop stops.

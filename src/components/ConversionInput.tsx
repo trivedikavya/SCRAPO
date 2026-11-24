@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { ArrowRight, Lock, Unlock, Shield, Loader2, AlertCircle, LogOut, GitBranch } from 'lucide-react';
+import { ArrowRight, Lock, Unlock, Shield, Loader2, AlertCircle, LogOut, GitBranch, Info } from 'lucide-react';
 import { useTheme } from '../contexts/useTheme';
 import type { GithubAuthUser } from '../lib/githubAuth';
 import type { GithubBranch } from '../lib/github';
@@ -31,13 +31,14 @@ interface ConversionInputProps {
   setSelectedBranch?: (v: string) => void;
   branchesLoading?: boolean;
   defaultBranch?: string;
+  largeRepoWarning?: string;
 }
 
 export const ConversionInput = ({
   url, setUrl, isPrivate, setIsPrivate, token, setToken,
   status, errorMsg, progressMsg, progressPercent, warningMsg, isRateLimitError, onConvert, onCancel,
   githubUser, githubAuthConfigured, onGithubLogin, onGithubLogout,
-  branches, selectedBranch, setSelectedBranch, branchesLoading, defaultBranch,
+  branches, selectedBranch, setSelectedBranch, branchesLoading, defaultBranch, largeRepoWarning,
 }: ConversionInputProps) => {
   const { theme } = useTheme();
   const isDark = theme === 'dark';
@@ -104,6 +105,24 @@ export const ConversionInput = ({
               <p className="text-sm text-yellow-300">{warningMsg}</p>
               {signInCta}
             </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Large repo / tree-truncation heads-up - purely informational, no
+          sign-in CTA since signing in doesn't change repo size or GitHub's
+          own tree-truncation behavior. */}
+      <AnimatePresence>
+        {!!largeRepoWarning && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            className="flex items-start gap-3 p-4 rounded-2xl"
+            style={{ background: 'rgba(59,130,246,0.1)', border: '1px solid rgba(59,130,246,0.25)' }}
+          >
+            <Info className="w-4 h-4 text-blue-400 flex-shrink-0 mt-0.5" />
+            <p className="text-sm text-blue-300">{largeRepoWarning}</p>
           </motion.div>
         )}
       </AnimatePresence>

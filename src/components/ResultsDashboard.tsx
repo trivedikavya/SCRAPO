@@ -17,6 +17,15 @@ interface Props {
   onDownloadPdf: () => void;
 }
 
+/**
+ * Above this size, PDF export is disabled rather than attempted. jsPDF
+ * renders line-by-line (see `App.tsx`'s `downloadPdf`), so an output this
+ * large could mean tens of thousands of pages - a real risk of freezing or
+ * crashing the browser tab. `.txt` export has no such risk (a single Blob
+ * write), so it stays available regardless of size.
+ */
+const PDF_SIZE_LIMIT_BYTES = 2_000_000; // ~2MB of text
+
 // ── File Tree Node ─────────────────────────────────────────────────────────
 const TreeItem = ({ node, depth, selected, onSelect, isDark }: {
   node: TreeNode; depth: number; selected: string; onSelect: (p: string) => void; isDark: boolean;
@@ -67,6 +76,7 @@ export const ResultsDashboard = ({
   // switching to it is what actually triggers its (re)generation - it's
   // never built eagerly alongside the code preview.
   const [activeTab, setActiveTab] = useState<'preview' | 'diagram'>('preview');
+  const isPdfTooLarge = outputText.length > PDF_SIZE_LIMIT_BYTES;
   const [metricsOpen, setMetricsOpen] = useState(false);
 
   // Auto-dismiss the toast after a couple seconds.
@@ -248,13 +258,15 @@ export const ResultsDashboard = ({
           </motion.button>
           <motion.button
             onClick={onDownloadPdf}
-            whileHover={{ scale: 1.04 }}
-            whileTap={{ scale: 0.96 }}
-            className="flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-sm font-semibold"
+            disabled={isPdfTooLarge}
+            whileHover={{ scale: isPdfTooLarge ? 1 : 1.04 }}
+            whileTap={{ scale: isPdfTooLarge ? 1 : 0.96 }}
+            title={isPdfTooLarge ? 'This output is too large for a safe PDF export (risk of freezing the browser) - use .txt instead' : undefined}
+            className="flex items-center gap-2 px-2.5 sm:px-4 py-2 rounded-xl text-sm font-semibold disabled:cursor-not-allowed"
             style={{
-              background: 'linear-gradient(135deg, #7c3aed, #2563eb)',
-              color: '#fff',
-              boxShadow: '0 4px 20px rgba(124,58,237,0.35)',
+              background: isPdfTooLarge ? (isDark ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.06)') : 'linear-gradient(135deg, #7c3aed, #2563eb)',
+              color: isPdfTooLarge ? (isDark ? 'rgba(240,240,245,0.35)' : 'rgba(0,0,0,0.35)') : '#fff',
+              boxShadow: isPdfTooLarge ? 'none' : '0 4px 20px rgba(124,58,237,0.35)',
             }}
           >
             <Download className="w-4 h-4" />
